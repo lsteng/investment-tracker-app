@@ -140,6 +140,12 @@ class ByokGeminiAiSummaryRepository(
                         throw InvalidApiKeyException("請求遭 Gemini API 拒絕（HTTP 400）：${apiErrorMsg.ifBlank { "請檢查 API Key 狀態" }}")
                     }
                     401, 403 -> throw InvalidApiKeyException("Gemini API Key 驗證失敗或權限不足（HTTP ${res.code}），請至「設定」確認您的 Key 是否有效並已啟用 Generative Language API。")
+                    404 -> {
+                        if (apiErrorMsg.contains("model", ignoreCase = true)) {
+                            throw NetworkAiException("目前使用的 Gemini 模型已停用，請更新 App 版本")
+                        }
+                        throw NetworkAiException("呼叫 Gemini API 失敗（HTTP 404）${if (apiErrorMsg.isNotBlank()) "：$apiErrorMsg" else ""}")
+                    }
                     429 -> throw QuotaExceededAiException("您的 Gemini API Key 已達請求頻率或免費額度上限（HTTP 429），請稍後再試。")
                     500, 502, 503, 504 -> throw NetworkAiException("Gemini 服務暫時忙碌（HTTP ${res.code}），請稍後再試。")
                     else -> throw NetworkAiException("呼叫 Gemini API 失敗（HTTP ${res.code}）${if (apiErrorMsg.isNotBlank()) "：$apiErrorMsg" else ""}")
@@ -360,11 +366,11 @@ class ByokGeminiAiSummaryRepository(
     }
 
     companion object {
+        const val DEFAULT_GEMINI_MODEL = "gemini-3.5-flash-lite"
         private const val GEMINI_BASE_URL = "https://generativelanguage.googleapis.com/v1beta"
         private val JSON_MEDIA_TYPE = "application/json; charset=utf-8".toMediaType()
         private val MODEL_FALLBACK_ORDER = listOf(
-            "gemini-2.5-flash",
-            "gemini-2.5-flash-lite"
+            DEFAULT_GEMINI_MODEL
         )
     }
 }
