@@ -73,23 +73,23 @@ R.T.投資追蹤
 
 ## 三、視覺素材規格與素材清單
 
-以下可直接上傳 Google Play Console 之視覺素材皆已放置於 `docs/store-assets/`：
+以下可直接上傳 Google Play Console 之視覺素材皆已放置於 `store-assets/`：
 
 - [x] **應用程式圖示（App Icon）**
-  - 檔案：`docs/store-assets/app-icon-512.png`
+  - 檔案：`store-assets/app-icon-512.png`
   - 規格：`512 × 512 px`、32-bit PNG（RGBA，不透明深午夜藍黑背景）、約 `53 KB`（上限 `1 MB`）
   - 內容：與現行向量 Adaptive Icon 一致（深午夜藍黑底、香檳金立體幾何「R」與複利弧線、珊瑚紅五段定期定額階梯柱），由 Google Play 自動套用圓角遮罩。
 - [x] **主打圖（Feature Graphic）**
-  - 檔案：`docs/store-assets/feature-graphic-1024x500.png`
+  - 檔案：`store-assets/feature-graphic-1024x500.png`
   - 規格：`1024 × 500 px`、24-bit PNG（無 Alpha 通道）、約 `128 KB`（上限 `15 MB`）
   - 內容：以新版 App Icon 主視覺搭配「R.T.投資追蹤」與精簡功能標語置於中央安全區，未含任何誇大獲利數字。
 - [x] **手機螢幕截圖（Phone Screenshots，共 5 張實機擷取原圖）**
   - 規格：皆由 App 實際預覽畫面原圖等比例縮放並補齊深午夜藍黑底邊至 `1080 × 1920 px`（9:16，符合 Google Play ≤ 2:1 比例、單邊 `320–3840 px`、每張 `< 1 MB` 遠低於 `8 MB` 上限），未經重繪、未加裝手機框、未竄改任何數字，且均使用內建「範例資料」拍攝：
-    1. `docs/store-assets/phone-01-overview.png`（`1080 × 1920 px`）— **總覽儀表板**：總市值、損益（台股紅漲綠跌）、本月投入進度與資產配置圖。
-    2. `docs/store-assets/phone-02-holdings.png`（`1080 × 1920 px`）— **持股與交易管理**：台股 ETF 持股清單、平均成本、手動現價與累計股利。
-    3. `docs/store-assets/phone-03-dca.png`（`1080 × 1920 px`）— **月投入（定期定額）計畫**：本月達成進度、一鍵記為已投入、歷月投入與累計曲線、分配比例設定。
-    4. `docs/store-assets/phone-04-import.png`（`1080 × 1920 px`）— **Google Sheet／CSV 匯入**：私人 Google Sheet 唯讀授權登入、已發布 CSV 連結、本機 CSV 檔與範本格式說明。
-    5. `docs/store-assets/phone-05-ai-settings.png`（`1080 × 1920 px`）— **AI 評估摘要與設定**：未填 Key 時的 BYOK 停用引導畫面與「僅供個人紀錄與教育參考，非投資建議」免責聲明。
+    1. `store-assets/phone-01-overview.png`（`1080 × 1920 px`）— **總覽儀表板**：總市值、損益（台股紅漲綠跌）、本月投入進度與資產配置圖。
+    2. `store-assets/phone-02-holdings.png`（`1080 × 1920 px`）— **持股與交易管理**：台股 ETF 持股清單、平均成本、手動現價與累計股利。
+    3. `store-assets/phone-03-dca.png`（`1080 × 1920 px`）— **月投入（定期定額）計畫**：本月達成進度、一鍵記為已投入、歷月投入與累計曲線、分配比例設定。
+    4. `store-assets/phone-04-import.png`（`1080 × 1920 px`）— **Google Sheet／CSV 匯入**：私人 Google Sheet 唯讀授權登入、已發布 CSV 連結、本機 CSV 檔與範本格式說明。
+    5. `store-assets/phone-05-ai-settings.png`（`1080 × 1920 px`）— **AI 評估摘要與設定**：未填 Key 時的 BYOK 停用引導畫面與「僅供個人紀錄與教育參考，非投資建議」免責聲明。
 - [ ] **平板截圖（選填，7 吋與 10 吋）**
   - 本 App 支援大螢幕 `NavigationRail` 自適應版面，若希望在平板商店獲得更佳展示，可額外截取 2–4 張橫向／直向平板畫面。
 
