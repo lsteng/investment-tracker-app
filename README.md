@@ -6,6 +6,8 @@
 
 專為台灣投資人打造的原生 Android 台股 ETF 與定期定額追蹤工具（Repository：`lsteng/investment-tracker-app`）。採用離線優先本機儲存架構，**不依賴 Firebase、無自有後端伺服器、無廣告與追蹤 SDK**，所有投資紀錄皆保存於使用者裝置本機。
 
+📱 **Google Play 下載**：[R.T.投資追蹤](https://play.google.com/store/apps/details?id=com.aistudio.resonteng.kmvxqp)
+
 > **免責聲明**：本應用程式與所有內建範例資料、統計圖表及 AI 評估摘要內容，**僅供個人紀錄與教育參考，非投資建議**。本 App 不提供即時股市報價、不保證任何投資報酬，亦不直接指示買賣任何特定標的。
 
 ---
@@ -23,7 +25,7 @@
 3. **CSV 與私人 Google Sheets 匯入**
    - **已發布 Google Sheet CSV 連結**：貼上「發布到網路」產生的 CSV 網址即可解析匯入。
    - **本機 CSV 檔案匯入**：透過 Android 系統檔案選擇器（Storage Access Framework）匯入，無須申請敏感儲存空間權限。
-   - **私人 Google Sheet 唯讀匯入（免 Firebase）**：透過 Android Credential Manager 與 Google Identity Services 登入 Google 帳戶，僅請求最小唯讀權限 `spreadsheets.readonly`，貼上私人試算表網址或 ID 並選擇工作表即可直接讀取。
+   - **私人 Google Sheet 唯讀匯入（免 Firebase）**：透過 Android Credential Manager 與 Google Identity Services 登入 Google 帳戶，僅請求最小唯讀權限 `spreadsheets.readonly`，貼上私人試算表網址或 ID 並選擇工作表即可直接讀取。目前 OAuth 同意畫面仍在測試階段，私人 Google Sheet 登入僅開放測試使用者；一般使用者可改用已發布 CSV 連結或本機 CSV 檔案匯入，待 Google 驗證完成後再開放公開登入。
    - **匯入前驗證管線**：所有來源均共用欄位對應、格式驗證、錯誤列提示、重複資料略過／覆寫選項，並內建可複製的範本欄位與範例 CSV。
 4. **月投入（定期定額）計畫與本地通知**
    - 設定每月投入目標金額、扣款日與各 ETF 分配比例（自動驗證合計 100%），追蹤本月進度與歷月累計投入走勢。
@@ -99,7 +101,7 @@ export KEY_PASSWORD="your-key-password"
 3. **建立 Android OAuth 2.0 用戶端 ID（必要）**
    - 前往 **「Google Auth Platform → 用戶端 → 建立用戶端」**，應用程式類型選擇 **Android**。
    - **套件名稱（Package name）**：`com.aistudio.resonteng.kmvxqp`
-   - **SHA-1 憑證指紋**：填入您本機 Debug 金鑰、正式上傳金鑰（Upload Key）與 Google Play 應用程式簽署金鑰（App Signing Key）各自的 SHA-1（同一專案可建立多組 Android OAuth 用戶端對應不同金鑰）。
+   - **SHA-1 憑證指紋**：填入您本機 Debug 金鑰、正式上傳金鑰（Upload Key）與 Google Play 應用程式簽署金鑰（App Signing Key）各自的 SHA-1（同一專案可建立多組 Android OAuth 用戶端對應不同金鑰）。若 Play Console 同時顯示後量子密碼編譯金鑰，也必須為它的 SHA-1 另外建立一個 Android OAuth 用戶端；每一把實際簽署 App 的金鑰（包含 Debug 金鑰與 Play 應用程式簽署傳統金鑰）都要有對應用戶端，缺一把就可能在選完 Google 帳號後授權被取消。
    - 查詢本機金鑰 SHA-1 的指令範例：
      ```bash
      keytool -list -v -keystore /path/to/your.keystore -alias your_alias
@@ -130,8 +132,9 @@ export KEY_PASSWORD="your-key-password"
 ├── .env.example                        # 環境變數與 BYOK 說明（僅含註解佔位符）
 ├── .gitignore                          # 嚴格排除機密、金鑰與建置產物
 ├── LICENSE                             # MIT 開源授權條款
-├── PRIVACY.md                          # 隱私權政策草稿（上架前需發布公開 URL）
+├── PRIVACY.md                          # 隱私權政策
 ├── README.md                           # 專案說明文件
+├── store-assets/                       # Google Play 商店圖示、主題圖片與手機截圖
 ├── docs/
 │   ├── PLAY_INTERNAL_TESTING.md        # Google Play Console 內部測試發布指南
 │   └── STORE_LISTING.md                # Google Play 商店上架文案與素材規格
