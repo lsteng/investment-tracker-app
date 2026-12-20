@@ -22,9 +22,14 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -33,9 +38,14 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.compose.foundation.layout.widthIn
 import com.example.domain.model.HoldingSummary
 import com.example.domain.model.MonthlyDcaChartPoint
 import com.example.ui.theme.AzureAccent
@@ -161,6 +171,56 @@ fun SectionHeader(
     }
 }
 
+/**
+ * Displays numeric currency/percentage values cleanly on one line by shrinking font size down to
+ * [minFontSize] when space is tight; if still wider at [minFontSize], allows wrapping up to 2 lines
+ * instead of truncating digits with an ellipsis.
+ */
+@Composable
+fun AutoShrinkNumberText(
+    text: String,
+    style: TextStyle,
+    color: Color,
+    modifier: Modifier = Modifier,
+    minFontSize: TextUnit = 10.sp,
+    textAlign: TextAlign? = null,
+    allowFallbackWrap: Boolean = true
+) {
+    var fontSize by remember(text, style.fontSize) { mutableStateOf(style.fontSize) }
+    var useFallbackWrap by remember(text, style.fontSize) { mutableStateOf(false) }
+    var readyToDraw by remember(text, style.fontSize) { mutableStateOf(false) }
+
+    Text(
+        text = text,
+        style = style.copy(fontSize = fontSize),
+        color = color,
+        textAlign = textAlign,
+        maxLines = if (useFallbackWrap) 2 else 1,
+        softWrap = useFallbackWrap,
+        overflow = TextOverflow.Clip,
+        onTextLayout = { result ->
+            if (!useFallbackWrap && result.didOverflowWidth) {
+                val nextSize = fontSize.value * 0.9f
+                if (nextSize >= minFontSize.value) {
+                    fontSize = nextSize.sp
+                } else if (allowFallbackWrap) {
+                    fontSize = minFontSize
+                    useFallbackWrap = true
+                    readyToDraw = true
+                } else {
+                    fontSize = minFontSize
+                    readyToDraw = true
+                }
+            } else {
+                readyToDraw = true
+            }
+        },
+        modifier = modifier.drawWithContent {
+            if (readyToDraw) drawContent()
+        }
+    )
+}
+
 @Composable
 fun PnlBadge(
     amount: Double,
@@ -174,13 +234,12 @@ fun PnlBadge(
         color = bg,
         shape = RoundedCornerShape(8.dp)
     ) {
-        Text(
+        AutoShrinkNumberText(
             text = "${TwFormat.twd(amount, showSign = true)} (${TwFormat.percent(returnRate, showSign = true)})",
             style = MonoNumberSmall,
             color = fg,
-            modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis
+            minFontSize = 10.sp,
+            modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp)
         )
     }
 }
@@ -274,16 +333,23 @@ fun AllocationDonutChart(
                     startAngle += sweep
                 }
             }
-            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+            Column(
+                horizontalAlignment = Alignment.CenterHorizontally,
+                modifier = Modifier.widthIn(max = 94.dp)
+            ) {
                 Text(
                     text = "${active.size} 檔 ETF",
                     style = MaterialTheme.typography.titleMedium,
-                    color = MaterialTheme.colorScheme.onSurface
+                    color = MaterialTheme.colorScheme.onSurface,
+                    maxLines = 1,
+                    softWrap = false
                 )
-                Text(
+                AutoShrinkNumberText(
                     text = TwFormat.twd(totalMarketValue),
                     style = MonoNumberSmall,
-                    color = TextSecondary
+                    color = TextSecondary,
+                    minFontSize = 9.sp,
+                    textAlign = TextAlign.Center
                 )
             }
         }
@@ -322,7 +388,9 @@ fun AllocationDonutChart(
                     Text(
                         text = TwFormat.percent(item.weightPercent),
                         style = MonoNumberSmall,
-                        color = ChampagneGold
+                        color = ChampagneGold,
+                        maxLines = 1,
+                        softWrap = false
                     )
                 }
             }
@@ -358,10 +426,13 @@ fun AllocationBarChart(
                         overflow = TextOverflow.Ellipsis,
                         modifier = Modifier.weight(1f)
                     )
+                    Spacer(modifier = Modifier.width(8.dp))
                     Text(
-                        text = "${TwFormat.twd(item.marketValue)}  (${TwFormat.percent(item.weightPercent)})",
+                        text = "${TwFormat.twd(item.marketValue)} (${TwFormat.percent(item.weightPercent)})",
                         style = MonoNumberSmall,
-                        color = TextSecondary
+                        color = TextSecondary,
+                        maxLines = 1,
+                        softWrap = false
                     )
                 }
                 Box(

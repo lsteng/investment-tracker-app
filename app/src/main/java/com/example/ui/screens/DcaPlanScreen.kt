@@ -50,11 +50,14 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.example.data.local.DcaAllocationEntity
 import com.example.data.local.DcaRecordEntity
 import com.example.domain.model.TaiwanEtfCatalog
 import com.example.ui.AppUiState
+import com.example.ui.components.AutoShrinkNumberText
 import com.example.ui.components.CumulativeDcaChart
 import com.example.ui.components.EmptyStateCard
 import com.example.ui.components.ResonCard
@@ -88,7 +91,13 @@ fun DcaPlanScreen(
     onDeleteDcaRecord: (yearMonth: String) -> Unit,
     modifier: Modifier = Modifier
 ) {
-    var targetText by remember { mutableStateOf(state.settings.monthlyTargetAmount.toLong().toString()) }
+    var targetText by remember {
+        mutableStateOf(
+            if (state.settings.hasDcaPlan && state.settings.monthlyTargetAmount > 0.0) {
+                state.settings.monthlyTargetAmount.toLong().toString()
+            } else ""
+        )
+    }
     var dayText by remember { mutableStateOf(state.settings.dcaDayOfMonth.toString()) }
     val editableAllocs = remember { mutableStateListOf<EditableAllocation>() }
     var planValidationError by remember { mutableStateOf<String?>(null) }
@@ -97,8 +106,15 @@ fun DcaPlanScreen(
     var showExecuteConfirm by remember { mutableStateOf(false) }
     var deletingRecord by remember { mutableStateOf<DcaRecordEntity?>(null) }
 
-    LaunchedEffect(state.settings.monthlyTargetAmount, state.settings.dcaDayOfMonth, state.dcaAllocations) {
-        targetText = state.settings.monthlyTargetAmount.toLong().toString()
+    LaunchedEffect(
+        state.settings.hasDcaPlan,
+        state.settings.monthlyTargetAmount,
+        state.settings.dcaDayOfMonth,
+        state.dcaAllocations
+    ) {
+        targetText = if (state.settings.hasDcaPlan && state.settings.monthlyTargetAmount > 0.0) {
+            state.settings.monthlyTargetAmount.toLong().toString()
+        } else ""
         dayText = state.settings.dcaDayOfMonth.toString()
         editableAllocs.clear()
         editableAllocs.addAll(
@@ -142,85 +158,119 @@ fun DcaPlanScreen(
                     modifier = Modifier.testTag("dca_current_month_card")
                 ) {
                     Column(modifier = Modifier.padding(16.dp)) {
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
+                        if (!portfolio.hasDcaPlan) {
                             Text(
-                                text = "${portfolio.currentYearMonth} 本月達成進度",
+                                text = "尚未設定月投入計畫",
                                 style = MaterialTheme.typography.titleMedium,
                                 color = MaterialTheme.colorScheme.onSurface
                             )
-                            val pct = if (portfolio.monthlyTargetAmount > 0) {
-                                portfolio.currentMonthInvested / portfolio.monthlyTargetAmount * 100.0
-                            } else 0.0
-                            Surface(
-                                color = if (pct >= 99.0) TaiwanLossGreenContainer else ChampagneGoldDark,
-                                shape = RoundedCornerShape(8.dp)
-                            ) {
+                            Spacer(modifier = Modifier.height(6.dp))
+                            Text(
+                                text = "請在下方填寫您的每月目標金額、扣款日，並配置 ETF 比例（合計 100%）後點選「儲存計畫」，即可開始追蹤本月達成進度。",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = TextSecondary
+                            )
+                            if (portfolio.currentMonthInvested > 0.0) {
+                                Spacer(modifier = Modifier.height(8.dp))
                                 Text(
-                                    text = if (pct >= 99.0) "本月已達標" else "進度 ${TwFormat.percent(pct)}",
-                                    style = MaterialTheme.typography.labelSmall,
-                                    color = if (pct >= 99.0) TaiwanLossGreen else ChampagneGold,
-                                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
-                                )
-                            }
-                        }
-
-                        Spacer(modifier = Modifier.height(10.dp))
-
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween
-                        ) {
-                            Column {
-                                Text("本月已投入", style = MaterialTheme.typography.labelSmall, color = TextMuted)
-                                Text(
-                                    text = TwFormat.twd(portfolio.currentMonthInvested),
-                                    style = MonoNumberMedium,
-                                    color = MaterialTheme.colorScheme.onSurface
-                                )
-                            }
-                            Column(horizontalAlignment = Alignment.End) {
-                                Text("每月目標金額", style = MaterialTheme.typography.labelSmall, color = TextMuted)
-                                Text(
-                                    text = TwFormat.twd(portfolio.monthlyTargetAmount),
-                                    style = MonoNumberMedium,
+                                    text = "本月已記錄一般買進：${TwFormat.twd(portfolio.currentMonthInvested)}（不含期初匯入）",
+                                    style = MonoNumberSmall,
                                     color = ChampagneGold
                                 )
                             }
-                        }
+                        } else {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Text(
+                                    text = "${portfolio.currentYearMonth} 本月達成進度",
+                                    style = MaterialTheme.typography.titleMedium,
+                                    color = MaterialTheme.colorScheme.onSurface,
+                                    modifier = Modifier.weight(1f)
+                                )
+                                Spacer(modifier = Modifier.width(8.dp))
+                                val pct = if (portfolio.monthlyTargetAmount > 0) {
+                                    portfolio.currentMonthInvested / portfolio.monthlyTargetAmount * 100.0
+                                } else 0.0
+                                Surface(
+                                    color = if (pct >= 99.0) TaiwanLossGreenContainer else ChampagneGoldDark,
+                                    shape = RoundedCornerShape(8.dp)
+                                ) {
+                                    Text(
+                                        text = if (pct >= 99.0) "本月已達標" else "進度 ${TwFormat.percent(pct)}",
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = if (pct >= 99.0) TaiwanLossGreen else ChampagneGold,
+                                        maxLines = 1,
+                                        softWrap = false,
+                                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
+                                    )
+                                }
+                            }
 
-                        Spacer(modifier = Modifier.height(10.dp))
+                            Spacer(modifier = Modifier.height(10.dp))
 
-                        LinearProgressIndicator(
-                            progress = { portfolio.monthlyProgressRatio.coerceIn(0f, 1f) },
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .height(8.dp)
-                                .clip(RoundedCornerShape(4.dp)),
-                            color = ChampagneGold,
-                            trackColor = BorderHairline
-                        )
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.spacedBy(12.dp)
+                            ) {
+                                Column(modifier = Modifier.weight(1f)) {
+                                    Text("本月已投入（不含期初）", style = MaterialTheme.typography.labelSmall, color = TextMuted)
+                                    AutoShrinkNumberText(
+                                        text = TwFormat.twd(portfolio.currentMonthInvested),
+                                        style = MonoNumberMedium,
+                                        color = MaterialTheme.colorScheme.onSurface,
+                                        minFontSize = 13.sp
+                                    )
+                                }
+                                Column(
+                                    horizontalAlignment = Alignment.End,
+                                    modifier = Modifier.weight(1f)
+                                ) {
+                                    Text("每月目標金額", style = MaterialTheme.typography.labelSmall, color = TextMuted)
+                                    AutoShrinkNumberText(
+                                        text = TwFormat.twd(portfolio.monthlyTargetAmount),
+                                        style = MonoNumberMedium,
+                                        color = ChampagneGold,
+                                        minFontSize = 13.sp,
+                                        textAlign = TextAlign.End
+                                    )
+                                }
+                            }
 
-                        Spacer(modifier = Modifier.height(14.dp))
+                            Spacer(modifier = Modifier.height(10.dp))
 
-                        Button(
-                            onClick = { showExecuteConfirm = true },
-                            enabled = state.dcaAllocations.isNotEmpty() &&
-                                abs(state.dcaAllocations.sumOf { it.percentage } - 100.0) < 0.1,
-                            colors = ButtonDefaults.buttonColors(
-                                containerColor = ChampagneGold,
-                                contentColor = ObsidianBg
-                            ),
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .testTag("execute_monthly_dca_button")
-                        ) {
-                            Icon(Icons.Default.PlayArrow, contentDescription = null, modifier = Modifier.size(18.dp))
-                            Spacer(modifier = Modifier.width(6.dp))
-                            Text("一鍵將本月計畫記為已投入（自動產生交易）")
+                            LinearProgressIndicator(
+                                progress = { portfolio.monthlyProgressRatio.coerceIn(0f, 1f) },
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .height(8.dp)
+                                    .clip(RoundedCornerShape(4.dp)),
+                                color = ChampagneGold,
+                                trackColor = BorderHairline
+                            )
+
+                            Spacer(modifier = Modifier.height(14.dp))
+
+                            Button(
+                                onClick = { showExecuteConfirm = true },
+                                enabled = state.settings.hasDcaPlan &&
+                                    state.settings.monthlyTargetAmount > 0.0 &&
+                                    state.dcaAllocations.isNotEmpty() &&
+                                    abs(state.dcaAllocations.sumOf { it.percentage } - 100.0) < 0.1,
+                                colors = ButtonDefaults.buttonColors(
+                                    containerColor = ChampagneGold,
+                                    contentColor = ObsidianBg
+                                ),
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .testTag("execute_monthly_dca_button")
+                            ) {
+                                Icon(Icons.Default.PlayArrow, contentDescription = null, modifier = Modifier.size(18.dp))
+                                Spacer(modifier = Modifier.width(6.dp))
+                                Text("一鍵將本月計畫記為已投入（自動產生交易）")
+                            }
                         }
                     }
                 }
@@ -273,6 +323,7 @@ fun DcaPlanScreen(
                                 value = targetText,
                                 onValueChange = { targetText = it; planValidationError = null },
                                 label = { Text("每月投入金額 (TWD)") },
+                                placeholder = { Text("請輸入金額") },
                                 singleLine = true,
                                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                                 modifier = Modifier

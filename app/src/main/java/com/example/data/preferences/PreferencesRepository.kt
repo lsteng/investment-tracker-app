@@ -16,7 +16,8 @@ import kotlinx.coroutines.flow.map
 private val Context.dataStore: DataStore<Preferences> by preferencesDataStore(name = "resonteng_prefs")
 
 data class UserSettings(
-    val monthlyTargetAmount: Double = 15000.0,
+    val hasDcaPlan: Boolean = false,
+    val monthlyTargetAmount: Double = 0.0,
     val dcaDayOfMonth: Int = 6,
     val reminderEnabled: Boolean = false,
     val reminderDay: Int = 5,
@@ -32,6 +33,7 @@ data class UserSettings(
 class PreferencesRepository(private val context: Context) {
 
     private object Keys {
+        val HAS_USER_DCA_PLAN = booleanPreferencesKey("has_user_dca_plan")
         val MONTHLY_TARGET = doublePreferencesKey("monthly_target_amount")
         val DCA_DAY = intPreferencesKey("dca_day_of_month")
         val REMINDER_ENABLED = booleanPreferencesKey("reminder_enabled")
@@ -46,8 +48,14 @@ class PreferencesRepository(private val context: Context) {
     }
 
     val settingsFlow: Flow<UserSettings> = context.dataStore.data.map { prefs ->
+        val storedTarget = prefs[Keys.MONTHLY_TARGET]
+        // Previously MONTHLY_TARGET was only written when the user explicitly saved a DCA plan.
+        // If absent on upgrade or fresh install, the user has NOT configured a real DCA plan yet.
+        val hasDcaPlan = prefs[Keys.HAS_USER_DCA_PLAN] ?: (storedTarget != null && storedTarget > 0.0)
+        val effectiveTarget = if (hasDcaPlan) (storedTarget ?: 0.0).coerceAtLeast(0.0) else 0.0
         UserSettings(
-            monthlyTargetAmount = prefs[Keys.MONTHLY_TARGET] ?: 15000.0,
+            hasDcaPlan = hasDcaPlan && effectiveTarget > 0.0,
+            monthlyTargetAmount = effectiveTarget,
             dcaDayOfMonth = prefs[Keys.DCA_DAY] ?: 6,
             reminderEnabled = prefs[Keys.REMINDER_ENABLED] ?: false,
             reminderDay = prefs[Keys.REMINDER_DAY] ?: 5,
@@ -65,8 +73,17 @@ class PreferencesRepository(private val context: Context) {
 
     suspend fun updateDcaPlanConfig(monthlyTarget: Double, dayOfMonth: Int) {
         context.dataStore.edit { prefs ->
-            prefs[Keys.MONTHLY_TARGET] = monthlyTarget.coerceAtLeast(0.0)
+            val safeTarget = monthlyTarget.coerceAtLeast(0.0)
+            prefs[Keys.MONTHLY_TARGET] = safeTarget
             prefs[Keys.DCA_DAY] = dayOfMonth.coerceIn(1, 28)
+            prefs[Keys.HAS_USER_DCA_PLAN] = safeTarget > 0.0
+        }
+    }
+
+    suspend fun clearDcaPlanConfig() {
+        context.dataStore.edit { prefs ->
+            prefs.remove(Keys.MONTHLY_TARGET)
+            prefs[Keys.HAS_USER_DCA_PLAN] = false
         }
     }
 

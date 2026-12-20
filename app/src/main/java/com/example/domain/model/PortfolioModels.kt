@@ -37,16 +37,36 @@ data class PortfolioSummary(
     val totalDividends: Double = 0.0,
     val totalRealizedPnl: Double = 0.0,
     val currentYearMonth: String = currentYearMonthString(),
+    val hasDcaPlan: Boolean = false,
     val currentMonthInvested: Double = 0.0,
-    val monthlyTargetAmount: Double = 15000.0,
+    val monthlyTargetAmount: Double = 0.0,
     val monthlyProgressRatio: Float = 0f,
     val hasSampleData: Boolean = false,
     val topHoldingSymbol: String = "",
     val topHoldingWeight: Double = 0.0,
     val highDividendWeight: Double = 0.0,
     val marketCapWeight: Double = 0.0,
+    val uncategorizedWeight: Double = 0.0,
+    val categoryBreakdown: List<Pair<String, Double>> = emptyList(),
     val hhiConcentration: Double = 0.0
 )
+
+/**
+ * Shared predicate identifying opening/initial position imports by transaction note.
+ * Applies retroactively to already-saved transactions without requiring re-import.
+ */
+fun TransactionEntity.isInitialPositionImport(): Boolean {
+    val trimmed = note.trim()
+    return trimmed.contains("期初持股匯入") || trimmed.contains("期初")
+}
+
+/**
+ * Shared predicate determining whether a transaction counts toward monthly DCA contributions,
+ * achievement rate, monthly DCA history charts, and AI DCA discipline reviews.
+ */
+fun TransactionEntity.isCountedInMonthlyDca(): Boolean {
+    return type.equals(TransactionType.BUY, ignoreCase = true) && !isInitialPositionImport()
+}
 
 data class MonthlyDcaChartPoint(
     val yearMonth: String,
@@ -93,6 +113,7 @@ object PortfolioCalculator {
     fun calculate(
         holdings: List<EtfHoldingEntity>,
         transactions: List<TransactionEntity>,
+        hasDcaPlan: Boolean,
         monthlyTargetAmount: Double,
         currentYearMonth: String = currentYearMonthString()
     ): PortfolioSummary {
@@ -192,17 +213,34 @@ object PortfolioCalculator {
             }
             .sortedWith(compareByDescending<HoldingSummary> { it.marketValue }.thenBy { it.symbol })
 
+        val effectiveHasDcaPlan = hasDcaPlan && monthlyTargetAmount > 0.0
+        val effectiveMonthlyTarget = if (effectiveHasDcaPlan) monthlyTargetAmount else 0.0
+
         val currentMonthInvested = transactions
-            .filter { it.type.equals(TransactionType.BUY, ignoreCase = true) && it.date.startsWith(currentYearMonth) }
+            .filter { it.isCountedInMonthlyDca() && !it.isSample && it.date.startsWith(currentYearMonth) }
             .sumOf { it.shares * it.price + it.fee }
 
-        val progress = if (monthlyTargetAmount > 0.0) {
-            (currentMonthInvested / monthlyTargetAmount).toFloat().coerceIn(0f, 1.5f)
+        val progress = if (effectiveHasDcaPlan && effectiveMonthlyTarget > 0.0) {
+            (currentMonthInvested / effectiveMonthlyTarget).toFloat().coerceIn(0f, 1.5f)
         } else 0f
 
         val topHolding = weightedHoldings.maxByOrNull { it.weightPercent }
-        val highDivWeight = weightedHoldings.filter { it.category == "高股息" }.sumOf { it.weightPercent }
         val mktCapWeight = weightedHoldings.filter { it.category == "市值型" }.sumOf { it.weightPercent }
+        val highDivWeight = weightedHoldings.filter { it.category == "高股息" }.sumOf { it.weightPercent }
+        val bondWeight = weightedHoldings.filter { it.category == "債券型" }.sumOf { it.weightPercent }
+        val themeWeight = weightedHoldings.filter { it.category == "主題型" }.sumOf { it.weightPercent }
+        val uncategorizedWeight = weightedHoldings.filter {
+            it.category.isBlank() || it.category == "其他" || it.category == "未分類"
+        }.sumOf { it.weightPercent }
+
+        val categoryBreakdown = buildList {
+            if (mktCapWeight > 0.05) add("市值型" to mktCapWeight)
+            if (highDivWeight > 0.05) add("高股息" to highDivWeight)
+            if (bondWeight > 0.05) add("債券型" to bondWeight)
+            if (themeWeight > 0.05) add("主題型" to themeWeight)
+            if (uncategorizedWeight > 0.05) add("未分類" to uncategorizedWeight)
+        }
+
         val hhi = weightedHoldings.sumOf { it.weightPercent * it.weightPercent }
 
         return PortfolioSummary(
@@ -214,14 +252,17 @@ object PortfolioCalculator {
             totalDividends = totalDividends,
             totalRealizedPnl = totalRealizedPnl,
             currentYearMonth = currentYearMonth,
+            hasDcaPlan = effectiveHasDcaPlan,
             currentMonthInvested = currentMonthInvested,
-            monthlyTargetAmount = monthlyTargetAmount,
+            monthlyTargetAmount = effectiveMonthlyTarget,
             monthlyProgressRatio = progress,
             hasSampleData = holdings.any { it.isSample } || transactions.any { it.isSample },
             topHoldingSymbol = topHolding?.symbol ?: "",
             topHoldingWeight = topHolding?.weightPercent ?: 0.0,
             highDividendWeight = highDivWeight,
             marketCapWeight = mktCapWeight,
+            uncategorizedWeight = uncategorizedWeight,
+            categoryBreakdown = categoryBreakdown,
             hhiConcentration = hhi
         )
     }
@@ -233,13 +274,14 @@ object PortfolioCalculator {
     ): List<MonthlyDcaChartPoint> {
         val monthMap = sortedMapOf<String, Double>()
         transactions
-            .filter { it.type.equals(TransactionType.BUY, ignoreCase = true) && it.date.length >= 7 }
+            .filter { it.isCountedInMonthlyDca() && !it.isSample && it.date.length >= 7 }
             .forEach { tx ->
                 val ym = tx.date.substring(0, 7)
                 monthMap[ym] = (monthMap[ym] ?: 0.0) + (tx.shares * tx.price + tx.fee)
             }
 
-        val recordByYm = dcaRecords.associateBy { it.yearMonth }
+        val realRecords = dcaRecords.filter { !it.isSample }
+        val recordByYm = realRecords.associateBy { it.yearMonth }
         recordByYm.forEach { (ym, rec) ->
             val existing = monthMap[ym] ?: 0.0
             if (rec.investedAmount > existing) {
@@ -247,9 +289,9 @@ object PortfolioCalculator {
             }
         }
 
-        val lastSix = monthMap.entries.toList().takeLast(8)
+        val lastEight = monthMap.entries.toList().takeLast(8)
         var cumulative = 0.0
-        return lastSix.map { (ym, amount) ->
+        return lastEight.map { (ym, amount) ->
             cumulative += amount
             val monthNum = ym.substringAfter("-", ym)
             MonthlyDcaChartPoint(

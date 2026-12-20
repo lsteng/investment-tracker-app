@@ -780,7 +780,11 @@ fun AiSettingsScreen(
                                     Text("提醒內容預覽", style = MaterialTheme.typography.labelSmall, color = ChampagneGold)
                                     Spacer(modifier = Modifier.height(4.dp))
                                     Text(
-                                        text = "本月定期定額目標金額為 ${TwFormat.twd(state.settings.monthlyTargetAmount)}，記得確認扣款帳戶餘額並記錄本月 ETF 投入！",
+                                        text = if (state.settings.hasDcaPlan && state.settings.monthlyTargetAmount > 0.0) {
+                                            "本月定期定額目標金額為 ${TwFormat.twd(state.settings.monthlyTargetAmount)}，記得確認扣款帳戶餘額並記錄本月 ETF 投入！"
+                                        } else {
+                                            "記得確認扣款帳戶餘額並記錄本月 ETF 投入（尚未設定月投入目標金額）！"
+                                        },
                                         style = MaterialTheme.typography.bodySmall,
                                         color = TextSecondary
                                     )

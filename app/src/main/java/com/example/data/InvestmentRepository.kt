@@ -13,6 +13,7 @@ import com.example.data.preferences.UserSettings
 import com.example.domain.model.TaiwanEtfCatalog
 import com.example.domain.model.todayIsoDateString
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.map
 import java.text.SimpleDateFormat
 import java.util.Calendar
 import java.util.Locale
@@ -37,7 +38,9 @@ class InvestmentRepository(
     val holdingsFlow: Flow<List<EtfHoldingEntity>> = holdingDao.observeAll()
     val transactionsFlow: Flow<List<TransactionEntity>> = transactionDao.observeAll()
     val dcaAllocationsFlow: Flow<List<DcaAllocationEntity>> = dcaDao.observeAllocations()
-    val dcaRecordsFlow: Flow<List<DcaRecordEntity>> = dcaDao.observeRecords()
+    val dcaRecordsFlow: Flow<List<DcaRecordEntity>> = dcaDao.observeRecords().map { records ->
+        records.filter { !it.isSample }
+    }
     val settingsFlow: Flow<UserSettings> = preferences.settingsFlow
 
     suspend fun ensureInitialSampleData() {
@@ -46,6 +49,36 @@ class InvestmentRepository(
             seedSamplePortfolio()
             preferences.markSampleInitialized(bannerVisible = true)
         }
+        cleanupLegacySampleDcaData()
+    }
+
+    /**
+     * Migrates/cleans up legacy seeded sample DCA records and sample 5-ETF allocations
+     * on upgraded devices when the user has not explicitly configured their own DCA plan.
+     * Never deletes any real user holdings, transactions, or user-saved DCA plans.
+     */
+    suspend fun cleanupLegacySampleDcaData() {
+        dcaDao.deleteSampleRecords()
+        val settings = preferences.getSettingsOnce()
+        if (!settings.hasDcaPlan) {
+            val currentAllocs = dcaDao.getAllocationsOnce()
+            if (isLegacySeededAllocations(currentAllocs)) {
+                dcaDao.clearAllocations()
+            }
+        }
+    }
+
+    private fun isLegacySeededAllocations(allocs: List<DcaAllocationEntity>): Boolean {
+        if (allocs.isEmpty()) return false
+        val legacySignature = mapOf(
+            "0050" to 30.0,
+            "006208" to 25.0,
+            "00878" to 20.0,
+            "0056" to 15.0,
+            "00919" to 10.0
+        )
+        return allocs.size == legacySignature.size &&
+            allocs.all { legacySignature[it.symbol.uppercase()] == it.percentage }
     }
 
     suspend fun seedSamplePortfolio() {
@@ -116,24 +149,7 @@ class InvestmentRepository(
             TransactionEntity(symbol = "006208", name = "富邦台50", type = TransactionType.BUY, date = "$m0-06", shares = 30.0, price = 113.5, fee = 1.0, note = "範例資料：本月首批投入", isSample = true)
         )
         transactionDao.insertAll(sampleTxs)
-
-        val defaultAllocations = listOf(
-            DcaAllocationEntity("0050", "元大台灣50", 30.0),
-            DcaAllocationEntity("006208", "富邦台50", 25.0),
-            DcaAllocationEntity("00878", "國泰永續高股息", 20.0),
-            DcaAllocationEntity("0056", "元大高股息", 15.0),
-            DcaAllocationEntity("00919", "群益台灣精選高息", 10.0)
-        )
-        dcaDao.clearAllocations()
-        dcaDao.upsertAllocations(defaultAllocations)
-
-        val sampleRecords = listOf(
-            DcaRecordEntity(m4, 15000.0, 15095.0, "$m4-06", "範例資料：定期定額完成", isSample = true),
-            DcaRecordEntity(m3, 15000.0, 15044.0, "$m3-06", "範例資料：定期定額完成", isSample = true),
-            DcaRecordEntity(m2, 15000.0, 15014.0, "$m2-06", "範例資料：定期定額完成", isSample = true),
-            DcaRecordEntity(m1, 15000.0, 14936.0, "$m1-06", "範例資料：定期定額完成", isSample = true)
-        )
-        dcaDao.upsertRecords(sampleRecords)
+        // Do NOT seed sample DCA plan allocations or sample monthly records as real user plans.
         preferences.setSampleBannerVisible(true)
     }
 
@@ -141,6 +157,13 @@ class InvestmentRepository(
         transactionDao.deleteSampleTransactions()
         holdingDao.deleteSampleHoldings()
         dcaDao.deleteSampleRecords()
+        val settings = preferences.getSettingsOnce()
+        if (!settings.hasDcaPlan) {
+            val currentAllocs = dcaDao.getAllocationsOnce()
+            if (isLegacySeededAllocations(currentAllocs)) {
+                dcaDao.clearAllocations()
+            }
+        }
         preferences.setSampleBannerVisible(false)
     }
 
@@ -149,6 +172,7 @@ class InvestmentRepository(
         holdingDao.deleteAll()
         dcaDao.clearRecords()
         dcaDao.clearAllocations()
+        preferences.clearDcaPlanConfig()
         preferences.setSampleBannerVisible(false)
     }
 
@@ -160,7 +184,6 @@ class InvestmentRepository(
         note: String
     ) {
         val normSymbol = symbol.trim().uppercase()
-        val existing = holdingDao.getBySymbol(normSymbol)
         holdingDao.upsert(
             EtfHoldingEntity(
                 symbol = normSymbol,
@@ -172,12 +195,6 @@ class InvestmentRepository(
                 note = note.trim()
             )
         )
-        if (existing == null) {
-            val allocs = dcaDao.getAllocationsOnce()
-            if (allocs.isEmpty()) {
-                dcaDao.upsertAllocations(listOf(DcaAllocationEntity(normSymbol, name.trim(), 100.0)))
-            }
-        }
     }
 
     suspend fun updateHoldingPrice(symbol: String, newPrice: Double) {

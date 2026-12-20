@@ -58,13 +58,16 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.example.R
 import com.example.domain.model.HoldingSummary
 import com.example.ui.AppUiState
 import com.example.ui.components.AllocationBarChart
 import com.example.ui.components.AllocationDonutChart
+import com.example.ui.components.AutoShrinkNumberText
 import com.example.ui.components.EmptyStateCard
 import com.example.ui.components.PnlBadge
 import com.example.ui.components.ResonCard
@@ -184,9 +187,10 @@ fun DashboardScreen(
                             }
                             TextButton(
                                 onClick = { showClearSampleConfirm = true },
+                                contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp),
                                 modifier = Modifier.testTag("clear_sample_data_button")
                             ) {
-                                Text("清除範例", color = ChampagneGold)
+                                Text("清除範例", color = ChampagneGold, maxLines = 1, softWrap = false)
                             }
                         }
                     }
@@ -247,10 +251,12 @@ fun DashboardScreen(
                             }
                         }
                         Spacer(modifier = Modifier.height(6.dp))
-                        Text(
+                        AutoShrinkNumberText(
                             text = TwFormat.twd(portfolio.totalMarketValue),
                             style = MonoNumberLarge,
-                            color = MaterialTheme.colorScheme.onBackground
+                            color = MaterialTheme.colorScheme.onBackground,
+                            minFontSize = 20.sp,
+                            modifier = Modifier.fillMaxWidth()
                         )
                         Spacer(modifier = Modifier.height(10.dp))
                         PnlBadge(
@@ -288,68 +294,119 @@ fun DashboardScreen(
                             horizontalArrangement = Arrangement.SpaceBetween,
                             verticalAlignment = Alignment.CenterVertically
                         ) {
-                            Row(verticalAlignment = Alignment.CenterVertically) {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                modifier = Modifier.weight(1f)
+                            ) {
                                 Icon(
                                     imageVector = Icons.AutoMirrored.Filled.TrendingUp,
-                                    contentDescription = "本月投入進度",
+                                    contentDescription = "月投入進度",
                                     tint = ChampagneGold,
                                     modifier = Modifier.size(20.dp)
                                 )
                                 Spacer(modifier = Modifier.width(8.dp))
                                 Text(
-                                    text = "本月投入進度 (${portfolio.currentYearMonth})",
+                                    text = if (portfolio.hasDcaPlan) {
+                                        "本月投入進度 (${portfolio.currentYearMonth})"
+                                    } else {
+                                        "月投入計畫"
+                                    },
                                     style = MaterialTheme.typography.titleMedium,
-                                    color = MaterialTheme.colorScheme.onSurface
+                                    color = MaterialTheme.colorScheme.onSurface,
+                                    maxLines = 2
                                 )
                             }
+                            Spacer(modifier = Modifier.width(8.dp))
                             TextButton(
                                 onClick = onNavigateToDca,
+                                contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp),
                                 modifier = Modifier.testTag("dashboard_go_dca_button")
                             ) {
-                                Text("管理計畫", color = ChampagneGold)
+                                Text(
+                                    text = if (portfolio.hasDcaPlan) "管理計畫" else "設定計畫",
+                                    color = ChampagneGold,
+                                    maxLines = 1,
+                                    softWrap = false
+                                )
                             }
                         }
 
                         Spacer(modifier = Modifier.height(8.dp))
 
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.Bottom
-                        ) {
-                            Column {
+                        if (!portfolio.hasDcaPlan) {
+                            Text(
+                                text = "尚未設定月投入計畫",
+                                style = MaterialTheme.typography.titleSmall,
+                                color = MaterialTheme.colorScheme.onSurface
+                            )
+                            Spacer(modifier = Modifier.height(4.dp))
+                            Text(
+                                text = "設定每月目標金額、扣款日與 ETF 分配比例後，系統將自動追蹤本月投入達成率（期初持股匯入不計入月投入）。",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = TextSecondary
+                            )
+                            if (portfolio.currentMonthInvested > 0.0) {
+                                Spacer(modifier = Modifier.height(6.dp))
                                 Text(
-                                    text = TwFormat.twd(portfolio.currentMonthInvested),
-                                    style = MonoNumberMedium,
-                                    color = MaterialTheme.colorScheme.onSurface
-                                )
-                                Text(
-                                    text = "月目標 ${TwFormat.twd(portfolio.monthlyTargetAmount)}（每月 ${state.settings.dcaDayOfMonth} 號扣款）",
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = TextSecondary
+                                    text = "本月已記錄一般買進：${TwFormat.twd(portfolio.currentMonthInvested)}（不含期初匯入）",
+                                    style = MonoNumberSmall,
+                                    color = ChampagneGold
                                 )
                             }
+                            Spacer(modifier = Modifier.height(10.dp))
+                            OutlinedButton(
+                                onClick = onNavigateToDca,
+                                modifier = Modifier.testTag("dashboard_setup_dca_button")
+                            ) {
+                                Text("前往設定月投入計畫", maxLines = 1, softWrap = false)
+                            }
+                        } else {
                             val pct = if (portfolio.monthlyTargetAmount > 0.0) {
                                 (portfolio.currentMonthInvested / portfolio.monthlyTargetAmount * 100.0)
                             } else 0.0
+
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                AutoShrinkNumberText(
+                                    text = TwFormat.twd(portfolio.currentMonthInvested),
+                                    style = MonoNumberMedium,
+                                    color = MaterialTheme.colorScheme.onSurface,
+                                    minFontSize = 13.sp,
+                                    modifier = Modifier.weight(1f)
+                                )
+                                Spacer(modifier = Modifier.width(12.dp))
+                                Text(
+                                    text = TwFormat.percent(pct),
+                                    style = MonoNumberMedium,
+                                    color = if (pct >= 100.0) ChampagneGold else MaterialTheme.colorScheme.secondary,
+                                    maxLines = 1,
+                                    softWrap = false
+                                )
+                            }
+
+                            Spacer(modifier = Modifier.height(4.dp))
+
                             Text(
-                                text = TwFormat.percent(pct),
-                                style = MonoNumberMedium,
-                                color = if (pct >= 100.0) ChampagneGold else MaterialTheme.colorScheme.secondary
+                                text = "月目標 ${TwFormat.twd(portfolio.monthlyTargetAmount)}（每月 ${state.settings.dcaDayOfMonth} 號扣款・不含期初匯入）",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = TextSecondary
+                            )
+
+                            Spacer(modifier = Modifier.height(10.dp))
+
+                            LinearProgressIndicator(
+                                progress = { portfolio.monthlyProgressRatio.coerceIn(0f, 1f) },
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .height(8.dp)
+                                    .clip(RoundedCornerShape(4.dp)),
+                                color = ChampagneGold,
+                                trackColor = BorderHairline
                             )
                         }
-
-                        Spacer(modifier = Modifier.height(10.dp))
-
-                        LinearProgressIndicator(
-                            progress = { portfolio.monthlyProgressRatio.coerceIn(0f, 1f) },
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .height(8.dp)
-                                .clip(RoundedCornerShape(4.dp)),
-                            color = ChampagneGold,
-                            trackColor = BorderHairline
-                        )
                     }
                 }
             }
@@ -357,6 +414,17 @@ fun DashboardScreen(
             // Asset Allocation Chart Card
             if (portfolio.holdings.any { it.marketValue > 0.0 }) {
                 item {
+                    val allocationCategoryText = remember(portfolio.categoryBreakdown) {
+                        val breakdown = portfolio.categoryBreakdown
+                        when {
+                            breakdown.isEmpty() -> null
+                            breakdown.size == 1 && breakdown.first().first == "未分類" ->
+                                "未分類 ${TwFormat.percent(breakdown.first().second)}（可至持股頁設定 ETF 分類）"
+                            else -> breakdown.joinToString(" ・ ") { (cat, pct) ->
+                                "$cat ${TwFormat.percent(pct)}"
+                            }
+                        }
+                    }
                     ResonCard(modifier = Modifier.testTag("allocation_chart_card")) {
                         Column(modifier = Modifier.padding(16.dp)) {
                             Row(
@@ -364,23 +432,26 @@ fun DashboardScreen(
                                 horizontalArrangement = Arrangement.SpaceBetween,
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
-                                Column {
+                                Column(modifier = Modifier.weight(1f)) {
                                     Text(
                                         text = "資產配置分布",
                                         style = MaterialTheme.typography.titleMedium,
                                         color = MaterialTheme.colorScheme.onSurface
                                     )
-                                    Text(
-                                        text = "市值型 ${TwFormat.percent(portfolio.marketCapWeight)} ・ 高股息 ${TwFormat.percent(portfolio.highDividendWeight)}",
-                                        style = MaterialTheme.typography.bodySmall,
-                                        color = TextSecondary
-                                    )
+                                    if (!allocationCategoryText.isNullOrBlank()) {
+                                        Text(
+                                            text = allocationCategoryText,
+                                            style = MaterialTheme.typography.bodySmall,
+                                            color = TextSecondary
+                                        )
+                                    }
                                 }
+                                Spacer(modifier = Modifier.width(8.dp))
                                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                                     FilterChip(
                                         selected = useDonutChart,
                                         onClick = { useDonutChart = true },
-                                        label = { Text("圓餅") },
+                                        label = { Text("圓餅", maxLines = 1, softWrap = false) },
                                         leadingIcon = {
                                             Icon(
                                                 imageVector = Icons.Default.DonutLarge,
@@ -393,7 +464,7 @@ fun DashboardScreen(
                                     FilterChip(
                                         selected = !useDonutChart,
                                         onClick = { useDonutChart = false },
-                                        label = { Text("長條") },
+                                        label = { Text("長條", maxLines = 1, softWrap = false) },
                                         leadingIcon = {
                                             Icon(
                                                 imageVector = Icons.Default.BarChart,
@@ -429,9 +500,10 @@ fun DashboardScreen(
                     trailing = {
                         TextButton(
                             onClick = onNavigateToHoldings,
+                            contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp),
                             modifier = Modifier.testTag("dashboard_view_all_holdings")
                         ) {
-                            Text("管理交易", color = ChampagneGold)
+                            Text("管理交易", color = ChampagneGold, maxLines = 1, softWrap = false)
                         }
                     }
                 )
@@ -530,15 +602,21 @@ private fun HeroMetricItem(
         shape = RoundedCornerShape(12.dp),
         border = androidx.compose.foundation.BorderStroke(1.dp, BorderHairline.copy(alpha = 0.7f))
     ) {
-        Column(modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp)) {
-            Text(text = label, style = MaterialTheme.typography.labelSmall, color = TextSecondary)
-            Spacer(modifier = Modifier.height(4.dp))
+        Column(modifier = Modifier.padding(horizontal = 10.dp, vertical = 10.dp)) {
             Text(
+                text = label,
+                style = MaterialTheme.typography.labelSmall,
+                color = TextSecondary,
+                maxLines = 1,
+                softWrap = false
+            )
+            Spacer(modifier = Modifier.height(4.dp))
+            AutoShrinkNumberText(
                 text = value,
                 style = MonoNumberSmall.copy(fontWeight = FontWeight.Bold),
                 color = valueColor,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
+                minFontSize = 10.sp,
+                modifier = Modifier.fillMaxWidth()
             )
         }
     }
@@ -630,9 +708,9 @@ private fun DashboardHoldingCard(
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.Bottom
             ) {
-                Column {
+                Column(modifier = Modifier.weight(1f)) {
                     Text(
-                        text = "手動價 ${TwFormat.price(holding.manualPrice)} / 均價 ${TwFormat.price(holding.averageCost)}",
+                        text = "現價 ${TwFormat.price(holding.manualPrice)} / 均價 ${TwFormat.price(holding.averageCost)}",
                         style = MonoNumberSmall,
                         color = TextSecondary
                     )
@@ -642,16 +720,24 @@ private fun DashboardHoldingCard(
                         color = TextMuted
                     )
                 }
-                Column(horizontalAlignment = Alignment.End) {
-                    Text(
+                Spacer(modifier = Modifier.width(8.dp))
+                Column(
+                    horizontalAlignment = Alignment.End,
+                    modifier = Modifier.weight(1f)
+                ) {
+                    AutoShrinkNumberText(
                         text = TwFormat.twd(holding.marketValue),
                         style = MonoNumberSmall.copy(fontWeight = FontWeight.Bold),
-                        color = MaterialTheme.colorScheme.onSurface
+                        color = MaterialTheme.colorScheme.onSurface,
+                        minFontSize = 10.sp,
+                        textAlign = TextAlign.End
                     )
-                    Text(
+                    AutoShrinkNumberText(
                         text = "${TwFormat.twd(holding.unrealizedPnl, showSign = true)} (${TwFormat.percent(holding.returnRate, showSign = true)})",
                         style = MonoNumberSmall,
-                        color = TwFormat.pnlColor(holding.unrealizedPnl)
+                        color = TwFormat.pnlColor(holding.unrealizedPnl),
+                        minFontSize = 10.sp,
+                        textAlign = TextAlign.End
                     )
                 }
             }

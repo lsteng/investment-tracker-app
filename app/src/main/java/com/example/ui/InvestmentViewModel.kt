@@ -110,12 +110,13 @@ class InvestmentViewModel(application: Application) : AndroidViewModel(applicati
         val portfolio = PortfolioCalculator.calculate(
             holdings = holdings,
             transactions = transactions,
+            hasDcaPlan = settings.hasDcaPlan,
             monthlyTargetAmount = settings.monthlyTargetAmount
         )
         val chartPoints = PortfolioCalculator.buildDcaChartPoints(
             transactions = transactions,
             dcaRecords = records,
-            defaultTarget = settings.monthlyTargetAmount
+            defaultTarget = if (settings.hasDcaPlan) settings.monthlyTargetAmount else 0.0
         )
         AppUiState(
             portfolio = portfolio,
@@ -272,6 +273,10 @@ class InvestmentViewModel(application: Application) : AndroidViewModel(applicati
             val state = appState.value
             val allocations = state.dcaAllocations
             val totalPct = allocations.sumOf { it.percentage }
+            if (!state.settings.hasDcaPlan || state.settings.monthlyTargetAmount <= 0.0) {
+                postMessage("請先設定並儲存您的每月投入目標金額與分配比例")
+                return@launch
+            }
             if (allocations.isEmpty() || kotlin.math.abs(totalPct - 100.0) > 0.1) {
                 postMessage("請先確認月投入 ETF 分配比例合計為 100%")
                 return@launch

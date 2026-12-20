@@ -238,10 +238,11 @@ class ByokGeminiAiSummaryRepository(
                         """
                         你是台灣 ETF 與定期定額投資紀錄分析助理，請一律使用「繁體中文（台灣用語）」回應。
                         請嚴格遵守以下合規原則：
-                        1. 僅做客觀的資產配置結構觀察、集中度與重疊度風險提醒、定期定額紀律檢視與下月紀錄／檢視行動清單。
+                        1. 僅做客觀的資產配置結構觀察、集中度與重疊度風險提醒、定期定額紀律檢視（僅在已設定真實月投入計畫時評論）與下月紀錄／檢視行動清單。
                         2. 絕對不得保證獲利、預測漲跌，也絕對不得直接指示買進或賣出任何特定股票或 ETF 代號。
                         3. 語氣沉穩專業、簡明易讀，每個項目 1～2 句話。
                         4. 台灣股市慣例為紅漲綠跌，引用金額請使用新台幣（NT$）。
+                        5. 若使用者尚未設定月投入計畫，絕對不要臆測目標金額或評論定期定額達成率，僅簡要提示尚未設定月投入計畫即可。
                         """.trimIndent()
                     )
                 )
@@ -253,21 +254,21 @@ class ByokGeminiAiSummaryRepository(
             put(
                 "properties",
                 JSONObject().apply {
-                    put("headline", JSONObject().put("type", "STRING").put("description", "一句話總結目前投資組合與本月定期定額狀態"))
+                    put("headline", JSONObject().put("type", "STRING").put("description", "一句話總結目前投資組合現況（僅在已設定月投入計畫時才提及定期定額狀態）"))
                     put(
                         "allocationObservations",
                         JSONObject().put("type", "ARRAY").put("items", JSONObject().put("type", "STRING"))
-                            .put("description", "2至4點配置觀察（市值型/高股息比重、前大持股、損益與股利）")
+                            .put("description", "2至4點配置觀察（依實際分類比重、前大持股、現價市值、損益與股利）")
                     )
                     put(
                         "riskReminders",
                         JSONObject().put("type", "ARRAY").put("items", JSONObject().put("type", "STRING"))
-                            .put("description", "2至4點風險提醒（集中度、HHI、ETF成分股重疊、手動參考價提醒）")
+                            .put("description", "2至4點風險提醒（集中度、HHI、ETF成分股重疊、參考現價提醒）")
                     )
                     put(
                         "disciplineReview",
                         JSONObject().put("type", "ARRAY").put("items", JSONObject().put("type", "STRING"))
-                            .put("description", "2至3點定期定額紀律檢視（本月達成率與歷月執行表現）")
+                            .put("description", "1至3點定期定額紀律檢視；若尚未設定月投入計畫，僅提供1點提示尚未設定月投入計畫，不得評論達成率")
                     )
                     put(
                         "nextMonthChecklist",
@@ -310,16 +311,16 @@ class ByokGeminiAiSummaryRepository(
         settings: UserSettings
     ): String {
         val nf = NumberFormat.getNumberInstance(Locale.TAIWAN)
-        val completionPct = if (portfolio.monthlyTargetAmount > 0.0) {
-            portfolio.currentMonthInvested / portfolio.monthlyTargetAmount * 100.0
-        } else 0.0
+        val realDcaRecords = dcaRecords.filter { !it.isSample }
+        val hasRealPlan = portfolio.hasDcaPlan && portfolio.monthlyTargetAmount > 0.0
 
         val holdingsLines = if (portfolio.holdings.isEmpty()) {
             "（目前尚未建立任何持股部位）"
         } else {
             portfolio.holdings.joinToString("\n") { h ->
                 val pnlSign = if (h.unrealizedPnl >= 0.0) "+" else ""
-                "- ${h.symbol} ${h.name}（${h.category}）：權重 ${"%.1f%%".format(Locale.US, h.weightPercent)}，" +
+                val displayCategory = if (h.category.isBlank() || h.category == "其他") "未分類" else h.category
+                "- ${h.symbol} ${h.name}（$displayCategory）：權重 ${"%.1f%%".format(Locale.US, h.weightPercent)}，" +
                     "持有 ${"%.2f".format(Locale.US, h.shares)} 股，平均成本 ${"%.2f".format(Locale.US, h.averageCost)}，" +
                     "參考現價 ${"%.2f".format(Locale.US, h.manualPrice)}，投入成本 NT$${nf.format(h.totalCost.roundToLong())}，" +
                     "現價市值 NT$${nf.format(h.marketValue.roundToLong())}，" +
@@ -328,23 +329,58 @@ class ByokGeminiAiSummaryRepository(
             }
         }
 
-        val allocLines = if (allocations.isEmpty()) {
-            "（尚未設定月投入分配比例）"
-        } else {
-            allocations.joinToString("、") { "${it.symbol} ${it.name} ${"%.1f%%".format(Locale.US, it.percentage)}" }
+        val categorySummaryLine = when {
+            portfolio.categoryBreakdown.isEmpty() -> "尚無持股分類資料"
+            else -> portfolio.categoryBreakdown.joinToString("、") { (cat, pct) ->
+                "$cat ${"%.1f%%".format(Locale.US, pct)}"
+            }
         }
 
-        val recentDcaLines = if (dcaRecords.isEmpty()) {
-            "（尚無歷月定期定額完成紀錄）"
+        val dcaSection = if (!hasRealPlan && realDcaRecords.isEmpty()) {
+            """
+            【月投入（定期定額）計畫與進度】
+            - 狀態：使用者尚未設定月投入計畫，亦無歷月定期定額紀錄。
+            - 處理原則：請勿評論定期定額紀律或臆測目標金額，於 disciplineReview 僅以 1 點提示「目前尚未設定月投入計畫，可依需求至『月投入』分頁建立目標金額與分配比例」。
+            """.trimIndent()
         } else {
-            dcaRecords.take(6).joinToString("\n") { r ->
-                "- ${r.yearMonth}：實投 NT$${nf.format(r.investedAmount.roundToLong())} / 目標 NT$${nf.format(r.targetAmount.roundToLong())}"
+            val completionPct = if (hasRealPlan) {
+                portfolio.currentMonthInvested / portfolio.monthlyTargetAmount * 100.0
+            } else 0.0
+            val allocLines = if (allocations.isEmpty()) {
+                "（尚未設定月投入分配比例）"
+            } else {
+                allocations.joinToString("、") { "${it.symbol} ${it.name} ${"%.1f%%".format(Locale.US, it.percentage)}" }
             }
+            val recentDcaLines = if (realDcaRecords.isEmpty()) {
+                "（尚無歷月定期定額完成紀錄）"
+            } else {
+                realDcaRecords.take(6).joinToString("\n") { r ->
+                    "- ${r.yearMonth}：實投 NT$${nf.format(r.investedAmount.roundToLong())} / 目標 NT$${nf.format(r.targetAmount.roundToLong())}"
+                }
+            }
+            val planStatusLines = if (hasRealPlan) {
+                """
+                - 當前月份：${portfolio.currentYearMonth}
+                - 每月目標金額：NT$${nf.format(portfolio.monthlyTargetAmount.roundToLong())}（每月 ${settings.dcaDayOfMonth} 號扣款）
+                - 本月已投入（已排除期初持股匯入）：NT$${nf.format(portfolio.currentMonthInvested.roundToLong())}（達成率 ${"%.1f%%".format(Locale.US, completionPct)}）
+                - 計畫分配比例：$allocLines
+                - 本地提醒狀態：${if (settings.reminderEnabled) "已開啟（每月 ${settings.reminderDay} 號 ${"%02d:%02d".format(settings.reminderHour, settings.reminderMinute)}）" else "未開啟"}
+                """.trimIndent()
+            } else {
+                "- 狀態：目前尚未設定有效的每月目標金額，僅列出既有歷月紀錄。"
+            }
+            """
+            【月投入（定期定額）計畫與進度】
+            $planStatusLines
+
+            【近期歷月定期定額紀錄】
+            $recentDcaLines
+            """.trimIndent()
         }
 
         val totalPnlSign = if (portfolio.totalUnrealizedPnl >= 0.0) "+" else ""
         return """
-            請根據以下台灣投資人的 ETF 投資組合與定期定額紀錄，產生結構化的繁體中文評估摘要：
+            請根據以下台灣投資人的 ETF 投資組合紀錄，產生結構化的繁體中文評估摘要：
 
             【總體資產概況（市值與未實現損益皆以各標的目前參考現價計算）】
             - 是否包含範例資料：${if (portfolio.hasSampleData) "是（請於風險提醒中溫和提示可切換為個人真實紀錄）" else "否"}
@@ -352,21 +388,13 @@ class ByokGeminiAiSummaryRepository(
             - 總投入成本：NT$${nf.format(portfolio.totalCost.roundToLong())}
             - 未實現損益（現價市值 − 總成本）：${totalPnlSign}NT$${nf.format(portfolio.totalUnrealizedPnl.roundToLong())}（報酬率 ${"%+.2f%%".format(Locale.US, portfolio.totalReturnRate)}）
             - 累計已領現金股利：NT$${nf.format(portfolio.totalDividends.roundToLong())}
-            - 類型比重：市值型 ${"%.1f%%".format(Locale.US, portfolio.marketCapWeight)}、高股息 ${"%.1f%%".format(Locale.US, portfolio.highDividendWeight)}
+            - 類型比重：$categorySummaryLine
             - 集中度指標 HHI：${portfolio.hhiConcentration.toInt()}（最大單一持股 ${portfolio.topHoldingSymbol} 占 ${"%.1f%%".format(Locale.US, portfolio.topHoldingWeight)}）
 
             【個別持股明細】
             $holdingsLines
 
-            【月投入（定期定額）計畫與進度】
-            - 當前月份：${portfolio.currentYearMonth}
-            - 每月目標金額：NT$${nf.format(settings.monthlyTargetAmount.toLong())}（每月 ${settings.dcaDayOfMonth} 號扣款）
-            - 本月已投入：NT$${nf.format(portfolio.currentMonthInvested.toLong())}（達成率 ${"%.1f%%".format(Locale.US, completionPct)}）
-            - 計畫分配比例：$allocLines
-            - 本地提醒狀態：${if (settings.reminderEnabled) "已開啟（每月 ${settings.reminderDay} 號 ${"%02d:%02d".format(settings.reminderHour, settings.reminderMinute)}）" else "未開啟"}
-
-            【近期歷月定期定額紀錄】
-            $recentDcaLines
+            $dcaSection
         """.trimIndent()
     }
 

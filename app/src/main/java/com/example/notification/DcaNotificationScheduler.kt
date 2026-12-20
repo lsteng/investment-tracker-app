@@ -142,10 +142,19 @@ object DcaNotificationScheduler {
         } else {
             "R.T.投資追蹤 每月投入提醒"
         }
+        val hasTarget = monthlyTargetAmount > 0.0
         val body = if (isTest) {
-            "通知功能運作正常！本月定期定額目標 NT$$formattedTarget，點此開啟 App 檢視進度。"
+            if (hasTarget) {
+                "通知功能運作正常！本月定期定額目標 NT$$formattedTarget，點此開啟 App 檢視進度。"
+            } else {
+                "通知功能運作正常！點此開啟 App 設定月投入計畫並檢視投資進度。"
+            }
         } else {
-            "本月定期定額目標金額為 NT$$formattedTarget，記得確認扣款帳戶餘額並記錄本月 ETF 投入！"
+            if (hasTarget) {
+                "本月定期定額目標金額為 NT$$formattedTarget，記得確認扣款帳戶餘額並記錄本月 ETF 投入！"
+            } else {
+                "記得確認扣款帳戶餘額並記錄本月 ETF 投入！"
+            }
         }
 
         val notification = NotificationCompat.Builder(context, CHANNEL_ID)
