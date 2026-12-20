@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+
+    <!-- Five stepped DCA bar caps -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M32.5,55.1 L38.82,55.1 L38.82,60.2 L32.5,60.95 Z" />
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M41.67,49.95 L47.99,49.95 L47.99,57.95 L41.67,59.66 Z" />
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M50.84,44.8 L57.16,44.8 L57.16,54.1 L50.84,56.93 Z" />
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M60.01,39.65 L66.33,39.65 L66.33,48.39 L60.01,52.54 Z" />
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M69.18,34.5 L75.5,34.5 L75.5,40.45 L69.18,46.19 Z" />
+
+    <!-- Sweeping compounding arc + anchored lower pillars -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M32.5,62.6 Q56.8,60.9 75.5,42.1 L75.5,44.5 Q58.2,64.8 32.5,66.5 Z" />
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M32.5,66 L38.82,65.28 L38.82,73.5 L32.5,73.5 Z" />
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M41.67,64.75 L47.99,63.04 L47.99,73.5 L41.67,73.5 Z" />
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M50.84,62.01 L57.16,59.09 L57.16,64.9 L50.84,73.5 Z" />
+
+    <!-- ResonTeng geometric R monogram -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M75.5,46.5 C75.7,54.8 72.4,60.2 66.6,62.3 L75.5,73.5 L68.5,73.5 L59.6,63.1 L59.6,59.3 C65.9,57.5 71.4,52.8 75.5,46.5 Z" />
+</vector>
