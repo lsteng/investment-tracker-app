@@ -1,6 +1,6 @@
-# Google Play Console 內部測試發布指南 — ResonTeng 投資追蹤
+# Google Play Console 內部測試發布指南 — R.T.投資追蹤
 
-本指南協助您將 **ResonTeng 投資追蹤**（`applicationId`: `com.aistudio.resonteng.kmvxqp`）安全地上傳至 Google Play Console 進行 **內部測試（Internal Testing）**，並確保私人 Google Sheet OAuth 登入在 Play 商店下載的測試版本中可正常運作。
+本指南協助您將 **R.T.投資追蹤**（`applicationId`: `com.aistudio.resonteng.kmvxqp`）安全地上傳至 Google Play Console 進行 **內部測試（Internal Testing）**，並確保私人 Google Sheet OAuth 登入在 Play 商店下載的測試版本中可正常運作。
 
 > **安全鐵律**：本機上傳金鑰（`.jks`／`.keystore`）、金鑰密碼、API Key 與 OAuth Client Secret **絕不可提交至 Git Repository**。
 
@@ -31,7 +31,7 @@
 
 1. 登入 [Google Play Console](https://play.google.com/console/)，點擊 **「建立應用程式」**。
 2. 填寫基本資訊：
-   - **應用程式名稱**：`ResonTeng 投資追蹤`
+   - **應用程式名稱**：`R.T.投資追蹤`
    - **預設語言**：`中文（台灣）– zh-TW`
    - **應用程式或遊戲**：`應用程式`
    - **免費或付費**：`免費`
@@ -69,7 +69,7 @@ export KEY_PASSWORD="<您的 Key 密碼>"
 ## 四、設定內部測試群組與測試人員
 
 1. 在 Play Console 前往 **「測試 → 內部測試 → 測試人員」** 分頁。
-2. 點擊 **「建立電子郵件清單」**（例如命名為 `ResonTeng 內部測試人員`），加入測試人員的 Google Play 帳號信箱（支援最多 100 名內部測試人員）。
+2. 點擊 **「建立電子郵件清單」**（例如命名為 `R.T.投資追蹤 內部測試人員`），加入測試人員的 Google Play 帳號信箱（支援最多 100 名內部測試人員）。
 3. 勾選該測試人員清單並點擊 **「儲存變更」**。
 4. 切回 **「版本」** 分頁，確認發布至內部測試軌道。
 5. 回到 **「測試人員」** 分頁，複製 **「如何加入測試」** 中的測試連結，提供給測試人員以瀏覽器開啟接受邀請，再從 Google Play 下載內部測試版。

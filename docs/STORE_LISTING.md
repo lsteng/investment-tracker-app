@@ -1,6 +1,6 @@
-# Google Play 商店上架資料與審核備註 — ResonTeng 投資追蹤
+# Google Play 商店上架資料與審核備註 — R.T.投資追蹤
 
-本文件整理 **ResonTeng 投資追蹤** 於 Google Play Console「主要商店資訊（Main Store Listing）」所需的繁體中文文案、視覺素材規格、權限與資料安全摘要，以及給 Google Play 審核團隊的備註草稿。
+本文件整理 **R.T.投資追蹤** 於 Google Play Console「主要商店資訊（Main Store Listing）」所需的繁體中文文案、視覺素材規格、權限與資料安全摘要，以及給 Google Play 審核團隊的備註草稿。
 
 ---
 
@@ -8,9 +8,9 @@
 
 ### 1. 應用程式名稱（上限 30 字元）
 ```text
-ResonTeng 投資追蹤
+R.T.投資追蹤
 ```
-- **字數檢查**：14 字元（符合 Google Play ≤ 30 字元政策；無 Emoji、無全大寫、無「免費／最佳／#1」等違規宣傳詞）。
+- **字數檢查**：8 字元（符合 Google Play ≤ 30 字元政策；無 Emoji、無全大寫、無「免費／最佳／#1」等違規宣傳詞）。
 
 ### 2. 簡短說明（上限 80 字元）
 ```text
@@ -20,7 +20,7 @@ ResonTeng 投資追蹤
 
 ### 3. 完整說明（上限 4,000 字元）
 ```text
-「ResonTeng 投資追蹤」是專為台灣投資人設計的台股 ETF 與定期定額個人記帳追蹤工具。採用離線優先本機儲存架構，介面清爽易讀並符合台灣市場「紅漲綠跌」視覺慣例，協助您有系統地整理持股成本、股利紀錄與每月投入紀律。
+「R.T.投資追蹤」是專為台灣投資人設計的台股 ETF 與定期定額個人記帳追蹤工具。採用離線優先本機儲存架構，介面清爽易讀並符合台灣市場「紅漲綠跌」視覺慣例，協助您有系統地整理持股成本、股利紀錄與每月投入紀律。
 
 【核心功能】
 
@@ -82,7 +82,7 @@ ResonTeng 投資追蹤
 - [x] **主打圖（Feature Graphic）**
   - 檔案：`docs/store-assets/feature-graphic-1024x500.png`
   - 規格：`1024 × 500 px`、24-bit PNG（無 Alpha 通道）、約 `128 KB`（上限 `15 MB`）
-  - 內容：以新版 App Icon 主視覺搭配「ResonTeng 投資追蹤」與精簡功能標語置於中央安全區，未含任何誇大獲利數字。
+  - 內容：以新版 App Icon 主視覺搭配「R.T.投資追蹤」與精簡功能標語置於中央安全區，未含任何誇大獲利數字。
 - [x] **手機螢幕截圖（Phone Screenshots，共 5 張實機擷取原圖）**
   - 規格：皆由 App 實際預覽畫面原圖等比例縮放並補齊深午夜藍黑底邊至 `1080 × 1920 px`（9:16，符合 Google Play ≤ 2:1 比例、單邊 `320–3840 px`、每張 `< 1 MB` 遠低於 `8 MB` 上限），未經重繪、未加裝手機框、未竄改任何數字，且均使用內建「範例資料」拍攝：
     1. `docs/store-assets/phone-01-overview.png`（`1080 × 1920 px`）— **總覽儀表板**：總市值、損益（台股紅漲綠跌）、本月投入進度與資產配置圖。
@@ -120,7 +120,7 @@ ResonTeng 投資追蹤
 > 3. **選用 BYOK Gemini AI 評估摘要**：本 App 不內含開發者 API Key。使用者可自行於設定頁填入個人 Google AI Studio Gemini API Key（以 Android Keystore 加密存於本機，未填時該功能優雅停用且不影響其他操作）。所有 AI 摘要僅供個人紀錄與教育參考，均明確標註「非投資建議」免責聲明。
 
 ### English Version (Recommended for Google Play Reviewers)
-> **ResonTeng Investment Tracker** is an offline-first, local-storage personal ETF and dollar-cost-averaging (DCA) record-keeping app for Taiwanese investors. It does not offer brokerage execution, real-time market quotes, real-money transactions, or financial advisory services.
+> **R.T.投資追蹤 (R.T. Investment Tracker)** is an offline-first, local-storage personal ETF and dollar-cost-averaging (DCA) record-keeping app for Taiwanese investors. It does not offer brokerage execution, real-time market quotes, real-money transactions, or financial advisory services.
 >
 > 1. **No Login Required for Core Features**: On first launch, clearly labeled sample ETF data is preloaded so reviewers can immediately test the Dashboard, Holdings/Transactions/Dividends, Monthly DCA Plan, Local Reminders, and Built-in/Local CSV Import without signing in.
 > 2. **Optional Google Sign-In (`spreadsheets.readonly` Only)**: Located in the "匯入" (Import) tab solely for users who choose to import their own private Google Sheet by pasting a Spreadsheet URL/ID and picking a worksheet tab. It requests the strictly minimal `https://www.googleapis.com/auth/spreadsheets.readonly` scope (plus `openid`, `email`, `profile` to display the signed-in account) and intentionally omits `drive.readonly` / `drive.file`. Short-lived access tokens stay in memory only and are cleared on sign-out.

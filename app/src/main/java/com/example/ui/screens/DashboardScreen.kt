@@ -127,12 +127,12 @@ fun DashboardScreen(
                             )
                             Spacer(modifier = Modifier.width(8.dp))
                             Text(
-                                text = "ResonTeng",
+                                text = "R.T.",
                                 style = MaterialTheme.typography.titleMedium,
                                 color = ChampagneGold,
                                 fontWeight = FontWeight.Bold
                             )
-                            Spacer(modifier = Modifier.width(6.dp))
+                            Spacer(modifier = Modifier.width(2.dp))
                             Text(
                                 text = "投資追蹤",
                                 style = MaterialTheme.typography.titleMedium,

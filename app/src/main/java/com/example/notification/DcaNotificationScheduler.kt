@@ -138,9 +138,9 @@ object DcaNotificationScheduler {
         )
 
         val title = if (isTest) {
-            "ResonTeng 測試提醒通知"
+            "R.T.投資追蹤 測試提醒通知"
         } else {
-            "ResonTeng 每月投入提醒"
+            "R.T.投資追蹤 每月投入提醒"
         }
         val body = if (isTest) {
             "通知功能運作正常！本月定期定額目標 NT$$formattedTarget，點此開啟 App 檢視進度。"

@@ -329,7 +329,7 @@ fun ImportScreen(
                             }
                             TextButton(
                                 onClick = {
-                                    copyToClipboard(context, "ResonTeng 欄位標題", "日期,代號,名稱,股數,價格,手續費,類型,備註")
+                                    copyToClipboard(context, "R.T.投資追蹤 欄位標題", "日期,代號,名稱,股數,價格,手續費,類型,備註")
                                     onCopyFeedback("已複製範本欄位標題列")
                                 },
                                 modifier = Modifier.testTag("copy_headers_button")
@@ -386,7 +386,7 @@ fun ImportScreen(
                             )
                             TextButton(
                                 onClick = {
-                                    copyToClipboard(context, "ResonTeng 範例 CSV", CsvImportEngine.TEMPLATE_CSV_CONTENT)
+                                    copyToClipboard(context, "R.T.投資追蹤 範例 CSV", CsvImportEngine.TEMPLATE_CSV_CONTENT)
                                     onCopyFeedback("已複製範例 CSV 內容，可直接貼入 Google 試算表")
                                 },
                                 modifier = Modifier.testTag("copy_sample_csv_button")

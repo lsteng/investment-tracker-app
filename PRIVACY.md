@@ -1,7 +1,7 @@
-# 隱私權政策（草稿）— ResonTeng 投資追蹤
+# 隱私權政策（草稿）— R.T.投資追蹤
 
 **最後更新日期**：2026 年  
-**適用應用程式**：ResonTeng 投資追蹤（Android 套件名稱：`com.aistudio.resonteng.kmvxqp`）  
+**適用應用程式**：R.T.投資追蹤（Android 套件名稱：`com.aistudio.resonteng.kmvxqp`）  
 **開發者聯絡信箱**：`reson.teng@gmail.com`
 
 > **上架前提醒**：本文件為隱私權政策草稿。於 Google Play Console 提交內部測試或正式上架前，開發者須將本內容發布至公開、免登入即可瀏覽的 **HTTPS 網址**（例如 GitHub Pages 或公開網頁），並將該網址填入 Google Play Console「應用程式內容 → 隱私權政策」及 Google Cloud OAuth 同意畫面。
@@ -10,7 +10,7 @@
 
 ## 一、總覽與核心原則
 
-「ResonTeng 投資追蹤」（以下稱「本 App」）重視您的個人隱私。本 App 採用**本機優先（Local-First）**設計：
+「R.T.投資追蹤」（以下稱「本 App」）重視您的個人隱私。本 App 採用**本機優先（Local-First）**設計：
 
 - **無開發者伺服器**：開發者不營運任何雲端資料庫或後端伺服器，不會收集、儲存、存取或出售您的任何投資紀錄與個人資料。
 - **無廣告與第三方追蹤**：本 App 不含廣告 SDK、不使用 Firebase Analytics 或其他第三方行為追蹤與行銷分析工具。

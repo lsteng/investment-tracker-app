@@ -1,4 +1,4 @@
-# ResonTeng 投資追蹤
+# R.T.投資追蹤
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 ![Platform](https://img.shields.io/badge/Platform-Android%20(API%2024%2B)-green.svg)
@@ -91,7 +91,7 @@ export KEY_PASSWORD="your-key-password"
    - 開啟 [Google Cloud Console](https://console.cloud.google.com/)，建立或選取專案。
    - 前往 **「API 和服務 → 程式庫」**，搜尋並啟用 **Google Sheets API**。
 2. **設定 OAuth 同意畫面（Google Auth Platform）**
-   - 選擇 **外部（External）**，填寫應用程式名稱（如 `ResonTeng 投資追蹤`）與開發者聯絡信箱。
+   - 選擇 **外部（External）**，填寫應用程式名稱（如 `R.T.投資追蹤`）與開發者聯絡信箱。
    - 在 **資料存取權（Scopes）** 加入最小唯讀範圍：
      - `https://www.googleapis.com/auth/spreadsheets.readonly`
      - `openid`、`email`、`profile`（僅供顯示目前登入帳戶）
