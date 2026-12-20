@@ -1,0 +1,6 @@
+{
+  "name": "ResonTeng 投資追蹤",
+  "description": "專為台灣投資人打造的台股 ETF 與定期定額投資追蹤 App，支援持股損益計算、CSV/Google Sheet 匯入、月投入計畫、本地提醒與 Gemini AI 評估摘要。",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
