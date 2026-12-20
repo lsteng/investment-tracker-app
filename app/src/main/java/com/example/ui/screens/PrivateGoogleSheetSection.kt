@@ -445,7 +445,7 @@ fun PrivateGoogleSheetCard(
                             color = ChampagneGold
                         )
                         Text(
-                            text = "本 App 僅申請 spreadsheets.readonly（搭配 openid/email/profile 顯示登入帳戶），刻意不申請 drive.readonly 或 drive.file，避免要求瀏覽整份 Google 雲端硬碟；您只需貼上指定試算表網址或 ID 即可安全讀取。",
+                            text = "本 App 僅申請 spreadsheets.readonly 最小試算表唯讀權限，刻意不申請 drive.readonly 或 drive.file，避免要求瀏覽整份 Google 雲端硬碟；您只需貼上指定試算表網址或 ID 即可安全讀取。",
                             style = MaterialTheme.typography.bodySmall,
                             color = TextSecondary
                         )

@@ -550,8 +550,10 @@ class InvestmentViewModel(application: Application) : AndroidViewModel(applicati
     ) {
         activeGoogleAccessToken = accessToken
         val profile = prefilledProfile
-            ?: GoogleSheetsApiClient.fetchUserInfo(accessToken).getOrNull()
-            ?: GoogleAccountProfile(email = "已授權 Google 帳戶", displayName = "Google 帳戶")
+            ?: GoogleAccountProfile(
+                email = "已授權 Google Sheets 唯讀存取",
+                displayName = "Google 帳戶"
+            )
         pendingPrefilledProfile = null
 
         _googleSheetsState.value = _googleSheetsState.value.copy(
@@ -560,7 +562,12 @@ class InvestmentViewModel(application: Application) : AndroidViewModel(applicati
             account = profile,
             authErrorMessage = null
         )
-        postMessage("已完成 Google 唯讀授權：${profile.email}")
+        val statusMsg = if (prefilledProfile != null) {
+            "已完成 Google 唯讀授權：${prefilledProfile.email}"
+        } else {
+            "已完成 Google Sheets 唯讀授權"
+        }
+        postMessage(statusMsg)
     }
 
     fun signOutGoogleAccount(revokeForSwitch: Boolean = false) {

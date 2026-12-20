@@ -5,6 +5,8 @@ import android.app.Activity
 import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
+import android.os.Build
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.credentials.ClearCredentialStateRequest
 import androidx.credentials.CredentialManager
 import androidx.credentials.CustomCredential
@@ -51,8 +53,8 @@ sealed interface GoogleAuthStepResult {
  * - No Firebase dependency.
  * - No hardcoded client secrets or OAuth tokens.
  * - Never logs access tokens or ID tokens.
- * - Requests strictly minimal scope: `spreadsheets.readonly` (+ `openid`, `email`, `profile`
- *   only to display the signed-in account). Intentionally omits `drive.readonly` / `drive.file`.
+ * - Requests strictly minimal scope: `spreadsheets.readonly` only.
+ *   Intentionally omits `openid`, `email`, `profile`, `drive.readonly`, and `drive.file`.
  */
 object GoogleSheetsAuthManager {
 
@@ -61,10 +63,7 @@ object GoogleSheetsAuthManager {
     const val DEBUG_SHA1_FINGERPRINT = "C3:45:D4:0B:B1:5D:18:56:F5:CC:D3:C5:0E:CE:BE:F6:3F:CE:AF:70"
 
     private val REQUESTED_SCOPES = listOf(
-        Scope(SCOPE_SHEETS_READONLY),
-        Scope("openid"),
-        Scope("email"),
-        Scope("profile")
+        Scope(SCOPE_SHEETS_READONLY)
     )
 
     /**
@@ -129,9 +128,13 @@ object GoogleSheetsAuthManager {
         activity: Activity,
         prefilledProfile: GoogleAccountProfile? = null
     ): GoogleAuthStepResult = suspendCancellableCoroutine { cont ->
-        val authRequest = AuthorizationRequest.builder()
+        val requestBuilder = AuthorizationRequest.builder()
             .setRequestedScopes(REQUESTED_SCOPES)
-            .build()
+        val prefilledEmail = prefilledProfile?.email?.trim()
+        if (!prefilledEmail.isNullOrBlank() && prefilledEmail.contains("@")) {
+            requestBuilder.setAccount(Account(prefilledEmail, "com.google"))
+        }
+        val authRequest = requestBuilder.build()
 
         Identity.getAuthorizationClient(activity)
             .authorize(authRequest)
@@ -145,17 +148,22 @@ object GoogleSheetsAuthManager {
                         )
                     )
                 } else {
+                    val hasSheetsReadonly = result.grantedScopes.any { it == SCOPE_SHEETS_READONLY }
                     val token = result.accessToken
-                    if (!token.isNullOrBlank()) {
-                        cont.resume(
+                    when {
+                        !hasSheetsReadonly -> cont.resume(
+                            GoogleAuthStepResult.Error(
+                                "未取得 Google Sheets 唯讀權限（spreadsheets.readonly），請重新登入並勾選試算表唯讀權限。"
+                            )
+                        )
+                        token.isNullOrBlank() -> cont.resume(
+                            GoogleAuthStepResult.Error("Google 未回傳有效的存取憑證，請再試一次。")
+                        )
+                        else -> cont.resume(
                             GoogleAuthStepResult.Authorized(
                                 accessToken = token,
                                 prefilledProfile = prefilledProfile
                             )
-                        )
-                    } else {
-                        cont.resume(
-                            GoogleAuthStepResult.Error("Google 未回傳有效的存取憑證，請再試一次。")
                         )
                     }
                 }
@@ -167,20 +175,63 @@ object GoogleSheetsAuthManager {
     }
 
     fun extractTokenFromConsentResult(context: Context, resultCode: Int, data: Intent?): Result<String> {
-        if (resultCode != Activity.RESULT_OK || data == null) {
-            return Result.failure(IllegalStateException("您已取消 Google Sheets 唯讀授權。"))
+        val sendIntentException = extractSendIntentException(data)
+        if (sendIntentException != null) {
+            val detail = sendIntentException.localizedMessage
+                ?.trim()
+                ?.takeIf { it.isNotEmpty() }
+                ?: sendIntentException.javaClass.simpleName
+            return Result.failure(
+                IllegalStateException("無法開啟 Google 授權畫面：$detail")
+            )
         }
-        return try {
-            val authResult = Identity.getAuthorizationClient(context)
-                .getAuthorizationResultFromIntent(data)
-            val token = authResult.accessToken
-            if (token.isNullOrBlank()) {
-                Result.failure(IllegalStateException("授權完成但未取得存取憑證，請重試。"))
-            } else {
-                Result.success(token)
+
+        if (data != null) {
+            return try {
+                val authResult = Identity.getAuthorizationClient(context)
+                    .getAuthorizationResultFromIntent(data)
+                if (resultCode != Activity.RESULT_OK) {
+                    return Result.failure(
+                        IllegalStateException("Google Sheets 授權未完成（結果碼 $resultCode），請再試一次。")
+                    )
+                }
+                val hasSheetsReadonly = authResult.grantedScopes.any { it == SCOPE_SHEETS_READONLY }
+                if (!hasSheetsReadonly) {
+                    return Result.failure(
+                        IllegalStateException("未取得 Google Sheets 唯讀權限（spreadsheets.readonly），請重新登入並勾選試算表唯讀權限。")
+                    )
+                }
+                val token = authResult.accessToken
+                if (token.isNullOrBlank()) {
+                    Result.failure(IllegalStateException("授權完成但未取得存取憑證，請重試。"))
+                } else {
+                    Result.success(token)
+                }
+            } catch (ex: Exception) {
+                Result.failure(IllegalStateException(mapAuthExceptionToMessage(ex)))
             }
-        } catch (ex: Exception) {
-            Result.failure(IllegalStateException(mapAuthExceptionToMessage(ex)))
+        }
+
+        return Result.failure(
+            IllegalStateException(
+                if (resultCode == Activity.RESULT_CANCELED) {
+                    "Google Sheets 授權未完成，請再試一次。"
+                } else {
+                    "Google Sheets 授權未完成（結果碼 $resultCode），請再試一次。"
+                }
+            )
+        )
+    }
+
+    @Suppress("DEPRECATION")
+    private fun extractSendIntentException(data: Intent?): Throwable? {
+        if (data == null) return null
+        val key = ActivityResultContracts.StartIntentSenderForResult.EXTRA_SEND_INTENT_EXCEPTION
+        if (!data.hasExtra(key)) return null
+        return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            data.getSerializableExtra(key, Throwable::class.java)
+        } else {
+            data.getSerializableExtra(key) as? Throwable
         }
     }
 
@@ -205,7 +256,7 @@ object GoogleSheetsAuthManager {
             clearCachedToken(context, currentAccessToken)
         }
 
-        if (revokeScopeForSwitch && !currentEmail.isNullOrBlank()) {
+        if (revokeScopeForSwitch && !currentEmail.isNullOrBlank() && currentEmail.contains("@")) {
             revokeGrantedAccess(context, currentEmail)
         }
     }
@@ -241,21 +292,35 @@ object GoogleSheetsAuthManager {
 
     private fun mapAuthExceptionToMessage(ex: Exception): String {
         if (ex is ApiException) {
+            val googleMsg = ex.status.statusMessage
+                ?.trim()
+                ?.takeIf { it.isNotEmpty() }
+                ?: ex.message?.trim()?.takeIf { it.isNotEmpty() }
+            val detail = if (googleMsg != null) {
+                "代碼 ${ex.statusCode}：$googleMsg"
+            } else {
+                "代碼 ${ex.statusCode}"
+            }
             return when (ex.statusCode) {
                 CommonStatusCodes.DEVELOPER_ERROR ->
-                    "Google OAuth 用戶端尚未設定完成（代碼 10 / DEVELOPER_ERROR）。請至下方「Google Cloud OAuth 設定指南」確認已建立 Android OAuth 用戶端（套件名稱 $APP_PACKAGE_NAME 與 SHA-1）、啟用 Google Sheets API，並將您的 Gmail 加入 OAuth 測試使用者。"
+                    "Google OAuth 用戶端設定錯誤（$detail）。請至下方「Google Cloud OAuth 設定指南」確認已建立 Android OAuth 用戶端（套件名稱 $APP_PACKAGE_NAME 與對應簽署金鑰 SHA-1）、啟用 Google Sheets API，並將您的 Gmail 加入 OAuth 測試使用者。"
                 CommonStatusCodes.CANCELED, 12501 ->
-                    "您已取消 Google 帳戶授權。"
+                    "Google Sheets 授權未完成或已取消（$detail）。"
                 CommonStatusCodes.NETWORK_ERROR ->
-                    "網路連線失敗，無法完成 Google 授權，請檢查網路狀態。"
+                    "網路連線失敗，無法完成 Google 授權（$detail），請檢查網路狀態。"
                 CommonStatusCodes.SIGN_IN_REQUIRED ->
-                    "裝置尚未登入 Google 帳戶，請先至系統設定新增 Google 帳戶。"
+                    "裝置尚未登入 Google 帳戶（$detail），請先至系統設定新增 Google 帳戶。"
                 CommonStatusCodes.RESOLUTION_REQUIRED ->
-                    "需要進一步確認 Google 帳戶權限，請重新點擊登入。"
+                    "需要進一步確認 Google 帳戶權限（$detail），請重新點擊登入。"
                 else ->
-                    "Google 授權失敗（代碼 ${ex.statusCode}），請確認 Google Play 服務狀態與 Google Cloud OAuth 設定。"
+                    "Google 授權失敗（$detail），請確認 Google Play 服務狀態與 Google Cloud OAuth 設定。"
             }
         }
-        return "Google 授權失敗，請確認裝置已安裝 Google Play 服務且 Google Cloud OAuth 已完成設定。"
+        val fallbackDetail = ex.localizedMessage?.trim()?.takeIf { it.isNotEmpty() }
+        return if (fallbackDetail != null) {
+            "Google 授權失敗：$fallbackDetail"
+        } else {
+            "Google 授權失敗，請確認裝置已安裝 Google Play 服務且 Google Cloud OAuth 已完成設定。"
+        }
     }
 }
