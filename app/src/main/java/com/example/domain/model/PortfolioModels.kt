@@ -147,8 +147,8 @@ object PortfolioCalculator {
                 ?: known?.name
                 ?: symbol
             val category = entity?.category ?: known?.category ?: "其他"
-            val manualPrice = entity?.manualPrice
-                ?: symbolTxs.lastOrNull { it.type != TransactionType.DIVIDEND }?.price
+            val manualPrice = entity?.manualPrice?.takeIf { it > 0.0 }
+                ?: symbolTxs.lastOrNull { it.type != TransactionType.DIVIDEND && it.price > 0.0 }?.price
                 ?: known?.defaultPrice
                 ?: 0.0
 

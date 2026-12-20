@@ -42,9 +42,9 @@ data class TransactionEntity(
     val createdAt: Long = System.currentTimeMillis()
 ) {
     fun duplicateKey(): String {
+        val normDate = date.trim()
         val normSymbol = symbol.trim().uppercase()
-        val normType = type.trim().uppercase()
-        return "$date|$normSymbol|$normType|${"%.4f".format(java.util.Locale.US, shares)}|${"%.4f".format(java.util.Locale.US, price)}|${"%.2f".format(java.util.Locale.US, fee)}"
+        return "$normDate|$normSymbol|${"%.4f".format(java.util.Locale.US, shares)}|${"%.4f".format(java.util.Locale.US, price)}"
     }
 }
 

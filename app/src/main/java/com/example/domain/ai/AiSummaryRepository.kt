@@ -21,6 +21,7 @@ import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 import java.util.concurrent.TimeUnit
+import kotlin.math.roundToLong
 
 data class AiPortfolioEvaluation(
     val modelUsed: String,
@@ -317,10 +318,13 @@ class ByokGeminiAiSummaryRepository(
             "（目前尚未建立任何持股部位）"
         } else {
             portfolio.holdings.joinToString("\n") { h ->
+                val pnlSign = if (h.unrealizedPnl >= 0.0) "+" else ""
                 "- ${h.symbol} ${h.name}（${h.category}）：權重 ${"%.1f%%".format(Locale.US, h.weightPercent)}，" +
-                    "持有 ${"%.2f".format(Locale.US, h.shares)} 股，均價 ${"%.2f".format(Locale.US, h.averageCost)}，" +
-                    "手動現價 ${"%.2f".format(Locale.US, h.manualPrice)}，市值 NT$${nf.format(h.marketValue.toLong())}，" +
-                    "未實現損益 ${"%+.2f%%".format(Locale.US, h.returnRate)}，累計股利 NT$${nf.format(h.totalDividends.toLong())}"
+                    "持有 ${"%.2f".format(Locale.US, h.shares)} 股，平均成本 ${"%.2f".format(Locale.US, h.averageCost)}，" +
+                    "參考現價 ${"%.2f".format(Locale.US, h.manualPrice)}，投入成本 NT$${nf.format(h.totalCost.roundToLong())}，" +
+                    "現價市值 NT$${nf.format(h.marketValue.roundToLong())}，" +
+                    "未實現損益 ${pnlSign}NT$${nf.format(h.unrealizedPnl.roundToLong())}（報酬率 ${"%+.2f%%".format(Locale.US, h.returnRate)}），" +
+                    "累計股利 NT$${nf.format(h.totalDividends.roundToLong())}"
             }
         }
 
@@ -334,19 +338,20 @@ class ByokGeminiAiSummaryRepository(
             "（尚無歷月定期定額完成紀錄）"
         } else {
             dcaRecords.take(6).joinToString("\n") { r ->
-                "- ${r.yearMonth}：實投 NT$${nf.format(r.investedAmount.toLong())} / 目標 NT$${nf.format(r.targetAmount.toLong())}"
+                "- ${r.yearMonth}：實投 NT$${nf.format(r.investedAmount.roundToLong())} / 目標 NT$${nf.format(r.targetAmount.roundToLong())}"
             }
         }
 
+        val totalPnlSign = if (portfolio.totalUnrealizedPnl >= 0.0) "+" else ""
         return """
             請根據以下台灣投資人的 ETF 投資組合與定期定額紀錄，產生結構化的繁體中文評估摘要：
 
-            【總體資產概況】
+            【總體資產概況（市值與未實現損益皆以各標的目前參考現價計算）】
             - 是否包含範例資料：${if (portfolio.hasSampleData) "是（請於風險提醒中溫和提示可切換為個人真實紀錄）" else "否"}
-            - 總市值：NT$${nf.format(portfolio.totalMarketValue.toLong())}
-            - 總投入成本：NT$${nf.format(portfolio.totalCost.toLong())}
-            - 未實現損益：NT$${nf.format(portfolio.totalUnrealizedPnl.toLong())}（報酬率 ${"%+.2f%%".format(Locale.US, portfolio.totalReturnRate)}）
-            - 累計已領現金股利：NT$${nf.format(portfolio.totalDividends.toLong())}
+            - 總市值（依現價計算）：NT$${nf.format(portfolio.totalMarketValue.roundToLong())}
+            - 總投入成本：NT$${nf.format(portfolio.totalCost.roundToLong())}
+            - 未實現損益（現價市值 − 總成本）：${totalPnlSign}NT$${nf.format(portfolio.totalUnrealizedPnl.roundToLong())}（報酬率 ${"%+.2f%%".format(Locale.US, portfolio.totalReturnRate)}）
+            - 累計已領現金股利：NT$${nf.format(portfolio.totalDividends.roundToLong())}
             - 類型比重：市值型 ${"%.1f%%".format(Locale.US, portfolio.marketCapWeight)}、高股息 ${"%.1f%%".format(Locale.US, portfolio.highDividendWeight)}
             - 集中度指標 HHI：${portfolio.hhiConcentration.toInt()}（最大單一持股 ${portfolio.topHoldingSymbol} 占 ${"%.1f%%".format(Locale.US, portfolio.topHoldingWeight)}）
 

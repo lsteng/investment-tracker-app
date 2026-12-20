@@ -268,8 +268,11 @@ fun ImportScreen(
                                 ) {
                                     Icon(Icons.Default.CheckCircle, contentDescription = null, tint = TaiwanLossGreen, modifier = Modifier.size(18.dp))
                                     Spacer(modifier = Modifier.width(8.dp))
+                                    val priceSummaryText = if (sum.updatedPriceCount > 0) {
+                                        "、更新現價 ${sum.updatedPriceCount} 檔"
+                                    } else ""
                                     Text(
-                                        text = "上次匯入成功：新增 ${sum.importedCount} 筆、覆寫 ${sum.overwrittenCount} 筆、略過重複 ${sum.skippedDuplicateCount} 筆、錯誤略過 ${sum.skippedErrorCount} 筆。",
+                                        text = "上次匯入成功：新增 ${sum.importedCount} 筆、覆寫 ${sum.overwrittenCount} 筆、略過重複 ${sum.skippedDuplicateCount} 筆、錯誤略過 ${sum.skippedErrorCount} 筆$priceSummaryText。",
                                         style = MaterialTheme.typography.bodySmall,
                                         color = TaiwanLossGreen
                                     )
@@ -481,8 +484,37 @@ private fun ColumnMappingAndOptionsCard(
                 MappingSelectorChip("名稱", m.nameCol, headers) { onUpdateMapping(m.copy(nameCol = it)) }
                 MappingSelectorChip("股數", m.sharesCol, headers) { onUpdateMapping(m.copy(sharesCol = it)) }
                 MappingSelectorChip("價格", m.priceCol, headers) { onUpdateMapping(m.copy(priceCol = it)) }
+                MappingSelectorChip(
+                    fieldLabel = "現價",
+                    selectedCol = m.currentPriceCol,
+                    headers = headers,
+                    allowUnmapped = true,
+                    unmappedLabel = "未提供",
+                    modifier = Modifier.testTag("mapping_chip_current_price")
+                ) { onUpdateMapping(m.copy(currentPriceCol = it)) }
                 MappingSelectorChip("手續費", m.feeCol, headers) { onUpdateMapping(m.copy(feeCol = it)) }
                 MappingSelectorChip("類型", m.typeCol, headers) { onUpdateMapping(m.copy(typeCol = it)) }
+            }
+
+            // Explicit current-price mapping confirmation indicator (always visible without horizontal scrolling)
+            val currentPriceMapped = m.currentPriceCol in headers.indices
+            Surface(
+                color = if (currentPriceMapped) TaiwanLossGreenContainer.copy(alpha = 0.65f) else BorderHairline.copy(alpha = 0.35f),
+                shape = RoundedCornerShape(8.dp),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .testTag("current_price_mapping_status")
+            ) {
+                Text(
+                    text = if (currentPriceMapped) {
+                        "現價欄對應：第 ${m.currentPriceCol + 1} 欄「${headers[m.currentPriceCol]}」（匯入買進或重複列時將同步更新持股參考現價）"
+                    } else {
+                        "現價欄對應：未提供（維持既有參考現價或預設成交價）"
+                    },
+                    style = MaterialTheme.typography.bodySmall,
+                    color = if (currentPriceMapped) TaiwanLossGreen else TextSecondary,
+                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp)
+                )
             }
 
             Text(
@@ -535,21 +567,34 @@ private fun MappingSelectorChip(
     fieldLabel: String,
     selectedCol: Int,
     headers: List<String>,
+    allowUnmapped: Boolean = false,
+    unmappedLabel: String = "未對應",
+    modifier: Modifier = Modifier,
     onSelect: (Int) -> Unit
 ) {
     var expanded by remember { mutableStateOf(false) }
-    val colTitle = if (selectedCol in headers.indices) headers[selectedCol] else "未對應"
+    val colTitle = if (selectedCol in headers.indices) headers[selectedCol] else unmappedLabel
 
     Box {
         FilterChip(
             selected = selectedCol in headers.indices,
             onClick = { expanded = true },
-            label = { Text("$fieldLabel → $colTitle") }
+            label = { Text("$fieldLabel → $colTitle") },
+            modifier = modifier
         )
         DropdownMenu(
             expanded = expanded,
             onDismissRequest = { expanded = false }
         ) {
+            if (allowUnmapped) {
+                DropdownMenuItem(
+                    text = { Text("$unmappedLabel（不對應此欄）") },
+                    onClick = {
+                        onSelect(-1)
+                        expanded = false
+                    }
+                )
+            }
             headers.forEachIndexed { idx, headerName ->
                 DropdownMenuItem(
                     text = { Text("第 ${idx + 1} 欄：$headerName") },
@@ -659,6 +704,17 @@ private fun CsvPreviewRowCard(row: CsvParsedRow) {
                     style = MonoNumberSmall,
                     color = TextSecondary
                 )
+                row.currentPrice?.let { cp ->
+                    Text(
+                        text = if (row.isDuplicate) {
+                            "現價 ${TwFormat.price(cp)}（重複交易略過，仍更新此現價）"
+                        } else {
+                            "現價 ${TwFormat.price(cp)}（匯入後更新參考現價）"
+                        },
+                        style = MonoNumberSmall,
+                        color = ChampagneGold
+                    )
+                }
             } else {
                 Text(
                     text = row.rawCells.joinToString(" | "),

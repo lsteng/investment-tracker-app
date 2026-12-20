@@ -451,8 +451,9 @@ class InvestmentViewModel(application: Application) : AndroidViewModel(applicati
                 lastImportSummary = summary,
                 errorMessage = null
             )
+            val priceNote = if (summary.updatedPriceCount > 0) "、更新現價 ${summary.updatedPriceCount} 檔" else ""
             postMessage(
-                "匯入完成：新增 ${summary.importedCount} 筆、覆寫 ${summary.overwrittenCount} 筆、略過重複 ${summary.skippedDuplicateCount} 筆"
+                "匯入完成：新增 ${summary.importedCount} 筆、覆寫 ${summary.overwrittenCount} 筆、略過重複 ${summary.skippedDuplicateCount} 筆$priceNote"
             )
         }
     }

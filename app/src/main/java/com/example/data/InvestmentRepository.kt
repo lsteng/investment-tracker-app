@@ -22,7 +22,8 @@ data class ImportExecutionSummary(
     val importedCount: Int,
     val overwrittenCount: Int,
     val skippedDuplicateCount: Int,
-    val skippedErrorCount: Int
+    val skippedErrorCount: Int,
+    val updatedPriceCount: Int = 0
 )
 
 class InvestmentRepository(
@@ -189,7 +190,10 @@ class InvestmentRepository(
         holdingDao.deleteBySymbol(norm)
     }
 
-    suspend fun saveTransaction(tx: TransactionEntity) {
+    suspend fun saveTransaction(
+        tx: TransactionEntity,
+        importedCurrentPrice: Double? = null
+    ): TransactionEntity {
         val normSymbol = tx.symbol.trim().uppercase()
         val known = TaiwanEtfCatalog.findBySymbol(normSymbol)
         val normName = tx.name.trim().ifBlank { known?.name ?: normSymbol }
@@ -199,12 +203,13 @@ class InvestmentRepository(
             isSample = false
         )
 
+        val validCurrentPrice = importedCurrentPrice?.takeIf { it > 0.0 }
         val existingHolding = holdingDao.getBySymbol(normSymbol)
         if (existingHolding == null) {
-            val initialPrice = if (normalized.type != TransactionType.DIVIDEND && normalized.price > 0) {
-                normalized.price
-            } else {
-                known?.defaultPrice ?: 0.0
+            val initialPrice = when {
+                validCurrentPrice != null -> validCurrentPrice
+                normalized.type != TransactionType.DIVIDEND && normalized.price > 0 -> normalized.price
+                else -> known?.defaultPrice ?: 0.0
             }
             holdingDao.upsert(
                 EtfHoldingEntity(
@@ -216,12 +221,16 @@ class InvestmentRepository(
                     isSample = false
                 )
             )
+        } else if (validCurrentPrice != null) {
+            holdingDao.updatePrice(normSymbol, validCurrentPrice, System.currentTimeMillis())
         }
 
-        if (normalized.id == 0L) {
-            transactionDao.insert(normalized)
+        return if (normalized.id == 0L) {
+            val insertedId = transactionDao.insert(normalized)
+            normalized.copy(id = insertedId)
         } else {
             transactionDao.update(normalized)
+            normalized
         }
     }
 
@@ -304,12 +313,22 @@ class InvestmentRepository(
         return transactionDao.getAllOnce().map { it.duplicateKey() }.toSet()
     }
 
+    private data class ImportedPriceUpdate(
+        val symbol: String,
+        val name: String,
+        val currentPrice: Double,
+        val date: String,
+        val rowNumber: Int,
+        val isBuy: Boolean
+    )
+
     suspend fun executeCsvImport(
         rows: List<CsvParsedRow>,
         duplicatePolicy: DuplicatePolicy
     ): ImportExecutionSummary {
         val existingList = transactionDao.getAllOnce()
-        val existingByKey = existingList.associateBy { it.duplicateKey() }
+        val existingByKey = existingList.associateBy { it.duplicateKey() }.toMutableMap()
+        val latestCurrentPriceBySymbol = mutableMapOf<String, ImportedPriceUpdate>()
         var imported = 0
         var overwritten = 0
         var skippedDup = 0
@@ -321,6 +340,32 @@ class InvestmentRepository(
                 skippedErr++
                 continue
             }
+
+            val normSymbol = tx.symbol.trim().uppercase()
+            val validCurrentPrice = row.currentPrice?.takeIf { it > 0.0 }
+            if (validCurrentPrice != null) {
+                val isBuy = tx.type.equals(TransactionType.BUY, ignoreCase = true)
+                val candidate = ImportedPriceUpdate(
+                    symbol = normSymbol,
+                    name = tx.name,
+                    currentPrice = validCurrentPrice,
+                    date = tx.date,
+                    rowNumber = row.rowNumber,
+                    isBuy = isBuy
+                )
+                val prev = latestCurrentPriceBySymbol[normSymbol]
+                val shouldReplace = when {
+                    prev == null -> true
+                    candidate.isBuy && !prev.isBuy -> true
+                    !candidate.isBuy && prev.isBuy -> false
+                    candidate.date != prev.date -> candidate.date > prev.date
+                    else -> candidate.rowNumber > prev.rowNumber
+                }
+                if (shouldReplace) {
+                    latestCurrentPriceBySymbol[normSymbol] = candidate
+                }
+            }
+
             val key = tx.duplicateKey()
             val existing = existingByKey[key]
             if (existing != null) {
@@ -329,15 +374,42 @@ class InvestmentRepository(
                         skippedDup++
                     }
                     DuplicatePolicy.OVERWRITE -> {
-                        saveTransaction(tx.copy(id = existing.id, isSample = false))
+                        val saved = saveTransaction(tx.copy(id = existing.id, isSample = false))
+                        existingByKey[key] = saved
                         overwritten++
                     }
                 }
             } else if (row.isDuplicate && duplicatePolicy == DuplicatePolicy.SKIP) {
                 skippedDup++
             } else {
-                saveTransaction(tx.copy(id = 0L, isSample = false))
+                val saved = saveTransaction(tx.copy(id = 0L, isSample = false))
+                existingByKey[key] = saved
                 imported++
+            }
+        }
+
+        // Apply latest positive currentPrice per symbol (even when transactions were skipped as duplicates)
+        // without creating duplicate holding rows.
+        var updatedPriceCount = 0
+        val now = System.currentTimeMillis()
+        for (update in latestCurrentPriceBySymbol.values) {
+            val existingHolding = holdingDao.getBySymbol(update.symbol)
+            if (existingHolding != null) {
+                holdingDao.updatePrice(update.symbol, update.currentPrice, now)
+                updatedPriceCount++
+            } else if (update.isBuy) {
+                val known = TaiwanEtfCatalog.findBySymbol(update.symbol)
+                holdingDao.upsert(
+                    EtfHoldingEntity(
+                        symbol = update.symbol,
+                        name = update.name.trim().ifBlank { known?.name ?: update.symbol },
+                        category = known?.category ?: "其他",
+                        manualPrice = update.currentPrice,
+                        priceUpdatedAt = now,
+                        isSample = false
+                    )
+                )
+                updatedPriceCount++
             }
         }
 
@@ -345,7 +417,8 @@ class InvestmentRepository(
             importedCount = imported,
             overwrittenCount = overwritten,
             skippedDuplicateCount = skippedDup,
-            skippedErrorCount = skippedErr
+            skippedErrorCount = skippedErr,
+            updatedPriceCount = updatedPriceCount
         )
     }
 

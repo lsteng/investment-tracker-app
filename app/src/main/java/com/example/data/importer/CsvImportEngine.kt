@@ -22,7 +22,8 @@ data class CsvColumnMapping(
     val priceCol: Int = 4,
     val feeCol: Int = 5,
     val typeCol: Int = 6,
-    val noteCol: Int = 7
+    val noteCol: Int = 7,
+    val currentPriceCol: Int = -1
 )
 
 data class CsvParsedRow(
@@ -30,7 +31,8 @@ data class CsvParsedRow(
     val rawCells: List<String>,
     val transaction: TransactionEntity?,
     val errors: List<String>,
-    val isDuplicate: Boolean
+    val isDuplicate: Boolean,
+    val currentPrice: Double? = null
 ) {
     val isValid: Boolean get() = errors.isEmpty() && transaction != null
 }
@@ -74,7 +76,8 @@ object CsvImportEngine {
         "價格" to "必填正數，買賣為成交單價；股利為每股配息金額（或總金額）",
         "手續費" to "選填，未填視為 0（新台幣，不可為負數）",
         "類型" to "必填：買進/BUY、賣出/SELL、股利/配息/DIVIDEND",
-        "備註" to "選填，自由記錄扣款批號或交易原因"
+        "備註" to "選填，自由記錄扣款批號或交易原因",
+        "現價" to "選填，填寫目前參考股價（正數），匯入時自動更新持股現價以計算未實現損益"
     )
 
     fun normalizeGoogleSheetUrl(rawUrl: String): String {
@@ -239,7 +242,11 @@ object CsvImportEngine {
                 else -> parsedShares
             }
 
-            val rawPrice = cellAt(mapping.priceCol).replace(",", "").replace("$", "").replace("NT$", "")
+            val rawPrice = cellAt(mapping.priceCol)
+                .replace("NT$", "", ignoreCase = true)
+                .replace("$", "")
+                .replace(",", "")
+                .trim()
             val parsedPrice = rawPrice.toDoubleOrNull()
             val finalPrice = if (parsedPrice == null || parsedPrice <= 0.0) {
                 errors.add("價格須為大於 0 的數字（目前為「$rawPrice」）")
@@ -248,7 +255,22 @@ object CsvImportEngine {
                 parsedPrice
             }
 
-            val rawFee = cellAt(mapping.feeCol).replace(",", "").replace("$", "")
+            val rawCurrentPrice = if (mapping.currentPriceCol >= 0) {
+                cellAt(mapping.currentPriceCol)
+                    .replace("NT$", "", ignoreCase = true)
+                    .replace("$", "")
+                    .replace(",", "")
+                    .trim()
+            } else {
+                ""
+            }
+            val parsedCurrentPrice = rawCurrentPrice.toDoubleOrNull()?.takeIf { it > 0.0 }
+
+            val rawFee = cellAt(mapping.feeCol)
+                .replace("NT$", "", ignoreCase = true)
+                .replace("$", "")
+                .replace(",", "")
+                .trim()
             val finalFee = if (rawFee.isEmpty()) {
                 0.0
             } else {
@@ -284,7 +306,8 @@ object CsvImportEngine {
                     rawCells = cells,
                     transaction = tx,
                     errors = emptyList(),
-                    isDuplicate = isDup
+                    isDuplicate = isDup,
+                    currentPrice = parsedCurrentPrice
                 )
             } else {
                 CsvParsedRow(
@@ -292,30 +315,68 @@ object CsvImportEngine {
                     rawCells = cells,
                     transaction = null,
                     errors = errors,
-                    isDuplicate = false
+                    isDuplicate = false,
+                    currentPrice = parsedCurrentPrice
                 )
             }
         }
     }
 
     private fun autoDetectMapping(headers: List<String>): CsvColumnMapping {
-        fun findCol(keywords: List<String>, fallback: Int): Int {
-            val found = headers.indexOfFirst { h ->
-                val lower = h.lowercase()
-                keywords.any { k -> lower.contains(k) }
+        fun findOptionalCol(
+            keywords: List<String>,
+            excludeCols: Set<Int> = emptySet()
+        ): Int {
+            return headers.indices.firstOrNull { idx ->
+                if (idx in excludeCols) return@firstOrNull false
+                val normalized = headers[idx].trim().lowercase().replace("_", " ")
+                keywords.any { k -> normalized.contains(k) }
+            } ?: -1
+        }
+
+        fun findCol(
+            keywords: List<String>,
+            fallback: Int,
+            excludeCols: Set<Int> = emptySet()
+        ): Int {
+            val found = findOptionalCol(keywords, excludeCols)
+            if (found >= 0) return found
+            val safeFallback = fallback.coerceAtMost((headers.size - 1).coerceAtLeast(0))
+            return if (safeFallback !in excludeCols) {
+                safeFallback
+            } else {
+                headers.indices.firstOrNull { it !in excludeCols } ?: safeFallback
             }
-            return if (found >= 0) found else fallback.coerceAtMost((headers.size - 1).coerceAtLeast(0))
+        }
+
+        // Detect optional current price column FIRST so keywords like "price" never steal it,
+        // while cost/transaction price headers ("價格", "成本價", "成交價") do not match current price keywords.
+        val currentPriceCol = findOptionalCol(
+            keywords = listOf("現價", "目前股價", "current price", "market price")
+        )
+        val excludeCurrentPrice = if (currentPriceCol >= 0) setOf(currentPriceCol) else emptySet()
+
+        val noteCol = if (headers.size > 7) {
+            val matchedNote = findOptionalCol(listOf("備註", "note", "memo"), excludeCurrentPrice)
+            when {
+                matchedNote >= 0 -> matchedNote
+                7 !in excludeCurrentPrice -> 7
+                else -> -1
+            }
+        } else {
+            -1
         }
 
         return CsvColumnMapping(
-            dateCol = findCol(listOf("日期", "date", "時間"), 0),
-            symbolCol = findCol(listOf("代號", "代碼", "symbol", "ticker", "etf"), 1),
-            nameCol = findCol(listOf("名稱", "標的", "name"), 2),
-            sharesCol = findCol(listOf("股數", "數量", "shares", "qty", "quantity"), 3),
-            priceCol = findCol(listOf("價格", "成交價", "單價", "股利金額", "price"), 4),
-            feeCol = findCol(listOf("手續費", "費用", "fee"), 5),
-            typeCol = findCol(listOf("類型", "買賣", "類別", "type", "action"), 6),
-            noteCol = if (headers.size > 7) findCol(listOf("備註", "note", "memo"), 7) else -1
+            dateCol = findCol(listOf("日期", "date", "時間"), 0, excludeCurrentPrice),
+            symbolCol = findCol(listOf("代號", "代碼", "symbol", "ticker", "etf"), 1, excludeCurrentPrice),
+            nameCol = findCol(listOf("名稱", "標的", "name"), 2, excludeCurrentPrice),
+            sharesCol = findCol(listOf("股數", "數量", "shares", "qty", "quantity"), 3, excludeCurrentPrice),
+            priceCol = findCol(listOf("價格", "成本價", "成交價", "單價", "股利金額", "price"), 4, excludeCurrentPrice),
+            feeCol = findCol(listOf("手續費", "費用", "fee"), 5, excludeCurrentPrice),
+            typeCol = findCol(listOf("類型", "買賣", "類別", "type", "action"), 6, excludeCurrentPrice),
+            noteCol = noteCol,
+            currentPriceCol = currentPriceCol
         )
     }
 
