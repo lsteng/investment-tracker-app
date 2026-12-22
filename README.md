@@ -6,7 +6,7 @@
 
 專為台灣投資人打造的原生 Android 台股 ETF 與定期定額追蹤工具（Repository：`lsteng/investment-tracker-app`）。採用離線優先本機儲存架構，**不依賴 Firebase、無自有後端伺服器、無廣告與追蹤 SDK**，所有投資紀錄皆保存於使用者裝置本機。
 
-📱 **Google Play 下載**：[R.T.投資追蹤](https://play.google.com/store/apps/details?id=com.aistudio.resonteng.kmvxqp)
+📱 **Google Play 下載**：[R.T.投資追蹤](https://play.google.com/store/apps/details?id=com.aistudio.resonteng.kmvxqp) · [作品入口](https://lsteng.github.io/) · [MIT License](LICENSE)
 
 > **免責聲明**：本應用程式與所有內建範例資料、統計圖表及 AI 評估摘要內容，**僅供個人紀錄與教育參考，非投資建議**。本 App 不提供即時股市報價、不保證任何投資報酬，亦不直接指示買賣任何特定標的。
 
