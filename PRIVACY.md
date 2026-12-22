@@ -1,10 +1,8 @@
-# 隱私權政策（草稿）— R.T.投資追蹤
+# 隱私權政策 — R.T.投資追蹤
 
-**最後更新日期**：2026 年  
+**最後更新日期**：2026-12-22  
 **適用應用程式**：R.T.投資追蹤（Android 套件名稱：`com.aistudio.resonteng.kmvxqp`）  
 **開發者聯絡信箱**：`reson.teng@gmail.com`
-
-> **上架前提醒**：本文件為隱私權政策草稿。於 Google Play Console 提交內部測試或正式上架前，開發者須將本內容發布至公開、免登入即可瀏覽的 **HTTPS 網址**（例如 GitHub Pages 或公開網頁），並將該網址填入 Google Play Console「應用程式內容 → 隱私權政策」及 Google Cloud OAuth 同意畫面。
 
 ---
 
