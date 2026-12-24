@@ -1,7 +1,9 @@
 package com.example
 
+import android.annotation.SuppressLint
 import android.graphics.Color
 import android.os.Bundle
+import android.provider.Settings
 import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
@@ -66,6 +68,8 @@ import com.example.ui.theme.MidnightSurface
 import com.example.ui.theme.ObsidianBg
 import com.example.ui.theme.ResonTengTheme
 import com.example.ui.theme.TextMuted
+import com.google.firebase.analytics.FirebaseAnalytics
+import com.google.firebase.crashlytics.FirebaseCrashlytics
 
 private const val ROUTE_DASHBOARD = "dashboard"
 private const val ROUTE_HOLDINGS = "holdings"
@@ -97,10 +101,24 @@ class MainActivity : ComponentActivity() {
             navigationBarStyle = SystemBarStyle.dark(Color.TRANSPARENT)
         )
         DcaNotificationScheduler.ensureChannel(this)
+        initFirebaseTelemetry()
 
         setContent {
             ResonTengTheme {
                 ResonTengApp()
+            }
+        }
+    }
+
+    @SuppressLint("HardwareIds")
+    private fun initFirebaseTelemetry() {
+        runCatching {
+            val analytics = FirebaseAnalytics.getInstance(this)
+            val crashlytics = FirebaseCrashlytics.getInstance()
+            val androidId = Settings.Secure.getString(contentResolver, Settings.Secure.ANDROID_ID)
+            if (!androidId.isNullOrBlank()) {
+                analytics.setUserId(androidId)
+                crashlytics.setUserId(androidId)
             }
         }
     }

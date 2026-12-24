@@ -4,7 +4,7 @@
 ![Platform](https://img.shields.io/badge/Platform-Android%20(API%2024%2B)-green.svg)
 ![Language](https://img.shields.io/badge/Kotlin-Jetpack%20Compose-purple.svg)
 
-專為台灣投資人打造的原生 Android 台股 ETF 與定期定額追蹤工具（Repository：`lsteng/investment-tracker-app`）。採用離線優先本機儲存架構，**不依賴 Firebase、無自有後端伺服器、無廣告與追蹤 SDK**，所有投資紀錄皆保存於使用者裝置本機。
+專為台灣投資人打造的原生 Android 台股 ETF 與定期定額追蹤工具（Repository：`lsteng/investment-tracker-app`）。採用離線優先本機儲存架構，**無自有後端伺服器、無廣告 SDK**，所有投資紀錄皆保存於使用者裝置本機；並整合 **Firebase Analytics 與 Firebase Crashlytics** 以監測基本使用穩定度與當機診斷（不收集個人投資明細，亦不使用 Firebase Auth、Firestore 或 Firebase AI Logic）。
 
 📱 **Google Play 下載**：[R.T.投資追蹤](https://play.google.com/store/apps/details?id=com.aistudio.resonteng.kmvxqp) · [作品入口](https://lsteng.github.io/) · [MIT License](LICENSE)
 
@@ -25,7 +25,7 @@
 3. **CSV 與私人 Google Sheets 匯入**
    - **已發布 Google Sheet CSV 連結**：貼上「發布到網路」產生的 CSV 網址即可解析匯入。
    - **本機 CSV 檔案匯入**：透過 Android 系統檔案選擇器（Storage Access Framework）匯入，無須申請敏感儲存空間權限。
-   - **私人 Google Sheet 唯讀匯入（免 Firebase）**：透過 Android Credential Manager 與 Google Identity Services 登入 Google 帳戶，僅請求最小唯讀權限 `spreadsheets.readonly`，貼上私人試算表網址或 ID 並選擇工作表即可直接讀取。目前 OAuth 同意畫面仍在測試階段，私人 Google Sheet 登入僅開放測試使用者；一般使用者可改用已發布 CSV 連結或本機 CSV 檔案匯入，待 Google 驗證完成後再開放公開登入。
+   - **私人 Google Sheet 唯讀匯入（獨立 OAuth）**：透過 Android Credential Manager 與 Google Identity Services 登入 Google 帳戶（不透過 Firebase Auth），僅請求最小唯讀權限 `spreadsheets.readonly`，貼上私人試算表網址或 ID 並選擇工作表即可直接讀取。目前 OAuth 同意畫面仍在測試階段，私人 Google Sheet 登入僅開放測試使用者；一般使用者可改用已發布 CSV 連結或本機 CSV 檔案匯入，待 Google 驗證完成後再開放公開登入。
    - **匯入前驗證管線**：所有來源均共用欄位對應、格式驗證、錯誤列提示、重複資料略過／覆寫選項，並內建可複製的範本欄位與範例 CSV。
 4. **月投入（定期定額）計畫與本地通知**
    - 設定每月投入目標金額、扣款日與各 ETF 分配比例（自動驗證合計 100%），追蹤本月進度與歷月累計投入走勢。
@@ -45,7 +45,8 @@
 - **本機持久化**：Room Database（搭配 KSP）、Jetpack DataStore Preferences
 - **安全儲存**：Android Keystore（AES-256-GCM）保護使用者自填的 Gemini API Key，並於 `backup_rules.xml` / `data_extraction_rules.xml` 排除備份
 - **網路與第三方整合**：OkHttp、Google Sheets API v4、Gemini REST API（使用者 BYOK 直連）
-- **Google 登入與 OAuth**：Jetpack Credential Manager（`androidx.credentials` + `googleid`）、Google Play Services Identity `AuthorizationClient`（**未啟用 Firebase**）
+- **Google 登入與 OAuth**：Jetpack Credential Manager（`androidx.credentials` + `googleid`）、Google Play Services Identity `AuthorizationClient`（獨立於 Firebase Auth）
+- **分析與當機監控**：Firebase Analytics、Firebase Crashlytics（透過 Firebase BOM 與 `app/google-services.json` 啟用，僅設定 `ANDROID_ID` 作為 `userId`，不埋設自訂事件）
 - **本地提醒**：Android `AlarmManager`、`NotificationCompat`、`BOOT_COMPLETED` BroadcastReceiver
 
 ---
@@ -87,7 +88,7 @@ export KEY_PASSWORD="your-key-password"
 
 ## Google Cloud OAuth 設定（私人 Google Sheet 讀取用）
 
-若您從原始碼自行編譯，或準備發布至 Google Play，欲啟用「私人 Google Sheet 匯入」功能，請於您自己的 Google Cloud 專案完成以下設定（**無須建立或啟用 Firebase**）：
+若您從原始碼自行編譯，或準備發布至 Google Play，欲啟用「私人 Google Sheet 匯入」功能，請於您自己的 Google Cloud 專案完成以下設定（Google Sheets OAuth 獨立運作，無須啟用 Firebase Auth）：
 
 1. **建立專案並啟用 API**
    - 開啟 [Google Cloud Console](https://console.cloud.google.com/)，建立或選取專案。
@@ -114,13 +115,14 @@ export KEY_PASSWORD="your-key-password"
 
 ## 隱私與安全設計
 
-- **零機密進版控**：本 repository 與 APK/AAB 均不內含任何 API Key、OAuth Client Secret、存取權杖或簽署密碼（詳見 [`.gitignore`](.gitignore) 與 [`.env.example`](.env.example)）。
+- **零機密進版控**：本 repository 與 APK/AAB 均不內含開發者 Gemini API Key、OAuth Client Secret、存取權杖、Service Account 或簽署密碼（詳見 [`.gitignore`](.gitignore) 與 [`.env.example`](.env.example)）；`app/google-services.json` 僅包含 Firebase Android 公開客戶端識別設定。
 - **最小權限原則**：
   - 私人 Google Sheet 僅請求 `spreadsheets.readonly`，刻意不要求 `drive.readonly` 或 `drive.file`，無法列出或修改雲端硬碟內容。
   - 短效 OAuth Access Token 僅暫存於執行時期記憶體，不落盤、不輸出至日誌，登出或切換帳戶時立即清除快取與憑證狀態。
   - 匯入本機 CSV 使用 Android SAF 檔案選擇器，不要求 `READ_EXTERNAL_STORAGE` 等廣泛儲存權限。
 - **本機優先儲存**：持股、交易、股利與定期定額資料全數儲存於使用者裝置本機。
 - **BYOK 本機加密**：使用者自填的 Gemini API Key 以 Android Keystore（AES-256-GCM）加密保存且排除雲端備份，僅在使用者主動點擊產生摘要時由裝置直連 Google Gemini API。
+- **分析與當機診斷揭露**：本 App 使用 Firebase Analytics 與 Firebase Crashlytics 收集預設基本使用統計、當機堆疊與裝置識別碼（`ANDROID_ID` 設為 `userId`），僅用於改善穩定度與排查閃退，不傳送任何個人投資明細、持股金額或金鑰。
 - 詳細條款請參閱 [`PRIVACY.md`](PRIVACY.md)。
 
 ---

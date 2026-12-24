@@ -1,6 +1,6 @@
 # 隱私權政策 — R.T.投資追蹤
 
-**最後更新日期**：2026-12-22  
+**最後更新日期**：2026-12-23  
 **適用應用程式**：R.T.投資追蹤（Android 套件名稱：`com.aistudio.resonteng.kmvxqp`）  
 **開發者聯絡信箱**：`reson.teng@gmail.com`
 
@@ -10,8 +10,8 @@
 
 「R.T.投資追蹤」（以下稱「本 App」）重視您的個人隱私。本 App 採用**本機優先（Local-First）**設計：
 
-- **無開發者伺服器**：開發者不營運任何雲端資料庫或後端伺服器，不會收集、儲存、存取或出售您的任何投資紀錄與個人資料。
-- **無廣告與第三方追蹤**：本 App 不含廣告 SDK、不使用 Firebase Analytics 或其他第三方行為追蹤與行銷分析工具。
+- **投資紀錄僅存本機、無自有後端伺服器**：開發者不營運任何投資資料庫或自有後端伺服器，不會將您的 ETF 持股、交易明細、股利或月投入金額上傳至開發者伺服器，亦不出售個人資料。
+- **無廣告 SDK；使用 Firebase Analytics 與 Crashlytics 改善品質**：本 App 不含廣告 SDK，不進行廣告追蹤；為監測當機問題與基本使用穩定度，本 App 整合 Google Firebase Analytics 與 Firebase Crashlytics，並使用裝置識別碼（Android ID）作為使用者識別碼（`userId`）以關聯診斷資訊（不傳送您的投資明細或個人聯絡資訊）。
 
 ---
 
@@ -35,12 +35,21 @@
 - 若您貼上公開發布的 CSV 網址，裝置會直接透過 HTTPS 向該網址下載 CSV 文字並於本機解析。
 - 若您匯入本機 CSV 檔案，本 App 透過 Android 系統檔案選擇器（Storage Access Framework）僅讀取您明確挑選的單一檔案，不要求廣泛的媒體或儲存空間權限。
 
+### 5. 應用程式分析與當機回報（Firebase Analytics 與 Firebase Crashlytics）
+為了解本 App 的基本使用狀況、偵測並修復閃退問題，本 App 整合 Google 提供的 **Firebase Analytics** 與 **Firebase Crashlytics**：
+- **收集之資料類型**：
+  - **裝置識別碼**：透過 Android 系統 `Settings.Secure.ANDROID_ID` 取得之裝置識別碼，設定為 Firebase Analytics 與 Firebase Crashlytics 的 `userId`，用於區分異常裝置與彙整當機紀錄。
+  - **基本使用與裝置資訊**：由 Firebase Analytics 預設收集之基本應用程式啟動、工作階段、裝置型號與作業系統版本等資訊（本 App 不埋設包含持股、金額或交易細節之自訂分析事件）。
+  - **當機與診斷紀錄**：當 App 發生未預期錯誤或閃退時，由 Firebase Crashlytics 收集當機堆疊追蹤（Stack trace）、裝置狀態、App 版本與作業系統資訊。
+- **使用目的與限制**：上述資料僅用於監測穩定性、排除程式錯誤與改善使用體驗，**不會**包含您的投資組合持股、交易紀錄、股利、Google Sheets 內容或自填 Gemini API Key，亦不會用於廣告投放或出售給第三方。
+- **第三方處理者**：相關診斷與分析資料係傳送至並由 Google Firebase 處理，其資料處理與保存機制適用《[Google 隱私權政策](https://policies.google.com/privacy)》與《[Firebase 隱私權與安全性說明](https://firebase.google.com/support/privacy)》。
+
 ---
 
 ## 三、裝置權限使用說明
 
 本 App 僅申請運作所必需的最小 Android 權限：
-- **網際網路（`INTERNET`）**：僅於您主動下載 CSV 連結、連線 Google Sheets API 讀取指定試算表，或以自填金鑰呼叫 Google Gemini API 時使用。
+- **網際網路（`INTERNET`）**：用於您主動下載 CSV 連結、連線 Google Sheets API 讀取指定試算表、以自填金鑰呼叫 Google Gemini API，以及傳送 Firebase Analytics 與 Firebase Crashlytics 的使用統計與當機診斷資料。
 - **通知（`POST_NOTIFICATIONS`）**：僅在您同意開啟每月定期定額本地提醒時使用，於本機端觸發提醒通知。
 - **開機完成接收（`RECEIVE_BOOT_COMPLETED`）**：僅用於在裝置重新開機後，於本機端重新排程您已開啟的每月定期定額提醒。
 
@@ -48,11 +57,12 @@
 
 ## 四、資料保存、刪除與您的控制權
 
-由於所有資料皆保存於您的裝置本機，您擁有完全控制權：
+您的個人投資紀錄與設定皆保存於裝置本機，您擁有完全控制權：
 - 您可隨時於 App 內刪除個別持股、交易或股利紀錄，或清除範例資料。
 - 您可隨時於「設定」頁清除已儲存的 Gemini API Key，或關閉本地提醒通知。
 - 您可隨時於「匯入」頁登出 Google 帳戶。
 - 透過 Android 系統設定「清除儲存空間」或直接解除安裝本 App，即可永久刪除裝置上所有本機紀錄與設定。
+- 已傳送至 Firebase Analytics 與 Firebase Crashlytics 的診斷與統計資料，則依 Google Firebase 之資料保存政策自動保留並定期清除。
 
 ---
 

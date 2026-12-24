@@ -21,8 +21,7 @@ keystore.properties
 signing.properties
 
 # --- Google / Cloud Credentials (Never Commit) ---
-google-services.json
-**/google-services.json
+# Note: app/google-services.json is intentionally tracked for Firebase Analytics & Crashlytics
 *service-account*.json
 *service_account*.json
 client_secret*.json
