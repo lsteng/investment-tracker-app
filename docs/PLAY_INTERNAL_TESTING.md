@@ -1,8 +1,29 @@
+---
+title: "Google Play Console 內部測試發布指南 — R.T.投資追蹤"
+type: release-guide
+id: okf-rt-investment-play-internal-testing
+app: "R.T.投資追蹤"
+package: "com.aistudio.resonteng.kmvxqp"
+tags:
+  - release
+  - google-play
+  - internal-testing
+  - oauth-sha1
+  - data-safety
+updated: 2026-12-26
+status: active
+related:
+  - release.md
+  - STORE_LISTING.md
+  - privacy.md
+  - ../CODING_STYLE.md
+---
+
 # Google Play Console 內部測試發布指南 — R.T.投資追蹤
 
-本指南協助您將 **R.T.投資追蹤**（`applicationId`: `com.aistudio.resonteng.kmvxqp`）安全地上傳至 Google Play Console 進行 **內部測試（Internal Testing）**，並確保私人 Google Sheet OAuth 登入在 Play 商店下載的測試版本中可正常運作。
+本指南協助您將 **R.T.投資追蹤**（`applicationId`: `com.aistudio.resonteng.kmvxqp`）安全地上傳至 Google Play Console 進行 **內部測試（Internal Testing）**，並確保私人 Google Sheet OAuth 登入在 Play 商店下載的測試版本中可正常運作。總覽流程與同步注意事項請併同參閱 [`release.md`](release.md)。
 
-> **安全鐵律**：本機上傳金鑰（`.jks`／`.keystore`）、金鑰密碼、API Key 與 OAuth Client Secret **絕不可提交至 Git Repository**。
+> **安全鐵律**：本機上傳金鑰（`.jks`／`.keystore`）、金鑰密碼、API Key 與 OAuth Client Secret **絕不可提交至 Git Repository**（`app/google-services.json` 為 Firebase 公開客戶端識別設定，刻意納入版控）。
 
 ---
 
@@ -90,13 +111,13 @@ export KEY_PASSWORD="<您的 Key 密碼>"
    - 同時確認 **「上傳金鑰憑證（Upload key certificate）」** 的 **SHA-1 憑證指紋**。
 2. **在 Google Cloud 建立對應的 Android OAuth 2.0 用戶端**：
    - 前往 **「Google Auth Platform → 用戶端 → 建立用戶端」**，類型選 **Android**，套件名稱皆填 **`com.aistudio.resonteng.kmvxqp`**。
-   - 建議於同一個 Google Cloud 專案中，為以下三把金鑰**各自建立一組 Android OAuth 用戶端**：
-     1. **Play 應用程式簽署金鑰 SHA-1**（從 Google Play 內部測試／正式版下載必備）
+   - 建議於同一個 Google Cloud 專案中，為以下所有實際簽署 App 的金鑰**各自建立一組 Android OAuth 用戶端**：
+     1. **Play 應用程式簽署金鑰 SHA-1**（從 Google Play 內部測試／正式版下載必備；若 Play Console 同時顯示後量子密碼編譯金鑰，亦須為其 SHA-1 另建一組 Android OAuth 用戶端）
      2. **正式上傳金鑰（Upload Key）SHA-1**（本機直接安裝 release APK 測試時使用）
      3. **開發用 Debug 金鑰 SHA-1**（Android Studio 本機除錯時使用）
 3. **同步確認 OAuth 同意畫面設定**：
    - 確認已啟用 **Google Sheets API**。
-   - 確認已設定最小範圍 `https://www.googleapis.com/auth/spreadsheets.readonly`（以及 `openid`、`email`、`profile`）。
+   - 確認已設定最小唯讀範圍 `https://www.googleapis.com/auth/spreadsheets.readonly`（App 刻意不請求 `openid`、`email`、`profile`、`drive.readonly` 或 `drive.file`）。
    - 當 OAuth 同意畫面尚處於 **「測試（Testing）」** 發布狀態時，務必將所有**內部測試人員的 Gmail** 加入 Google Cloud 的 **「測試使用者（Test users）」** 清單，否則他們登入會被 Google OAuth 擋下。
    - 準備公開上架（正式版）前，再將 Google Cloud OAuth 同意畫面提交 Google 驗證並切換為「正式環境（In production）」。
 
@@ -125,12 +146,13 @@ export KEY_PASSWORD="<您的 Key 密碼>"
 - 目標年齡層建議勾選 **「18 歲以上」**（個人投資紀錄與理財工具），並確認商店資訊不會對兒童產生不當吸引力，避免適用兒童家庭政策額外審查。
 
 ### 6. 資料安全表單（Data Safety）
-依據本 App 實際行為填寫（請於送審前再次核對實際實作與最新 Play 表單文字）：
-- **是否收集或分享任何必要的使用者資料類型？**
-  - 開發者自身**不收集**、**不儲存**、**不出售**任何個人資料至開發者伺服器。
-  - 若使用選用功能「Google 登入讀取私人 Google Sheet」或「BYOK Gemini API」，裝置會直接與 Google 官方 API 溝通（使用者主動發起且非傳送至開發者伺服器）。請依 Play Console 當期指引審慎確認：
-    - 若填報選用互動涉及的資料類型（例如帳號電子郵件僅於裝置顯示、使用者主動傳送至 Google API 的投組彙整文字），應明確標示：**非強制（選用）**、**傳輸過程已加密（HTTPS/TLS）**、**未與第三方廣告／行銷方分享**、**使用者可透過 App 清除資料／登出或移除 App 刪除本機資料**。
-    - 本 App **不使用** Firebase Analytics、Crashlytics 或任何廣告追蹤 SDK。
+依據本 App 實際行為填寫（詳見 [`privacy.md`](privacy.md) 與 [`../PRIVACY.md`](../PRIVACY.md)，請於送審前再次核對最新 Play 表單文字）：
+- **無開發者自有後端與廣告 SDK**：本 App 不營運投資資料庫或開發者伺服器，不收集、不出售任何個人投資明細、持股金額、試算表內容或 BYOK API Key，且不含廣告 SDK。
+- **Firebase Analytics 與 Firebase Crashlytics 診斷收集**：
+  - 本 App 啟用 Firebase Analytics 與 Crashlytics 監測基本使用穩定度與當機堆疊，並以 `Settings.Secure.ANDROID_ID` 原始值呼叫 `setUserId`（不埋設自訂投資事件）。
+  - 於資料安全表單中應如實申報：**裝置或其他 ID（`ANDROID_ID`）**、**當機紀錄與診斷資訊**、**基本應用程式啟動與工作階段活動**；用途為「分析／應用程式功能（穩定度與閃退排查）」，傳輸過程均經 HTTPS/TLS 加密，不用於廣告或行銷。
+- **選用功能（私人 Google Sheet 與 BYOK Gemini API）**：
+  - 皆由使用者主動觸發且由裝置透過 HTTPS 直連 Google 官方 API，不經由開發者伺服器；OAuth 短效憑證僅存記憶體並可隨時登出清除，BYOK 金鑰以 Android Keystore 加密保存於本機並排除備份。
 
 ### 7. 金融功能宣告（Financial Features）
 - 在「金融功能」問卷中，勾選 **「我的應用程式不提供任何金融功能」**（本 App 為純個人手動記帳與 ETF 紀錄工具，不涉及真實資金移轉、銀行帳戶串接、券商下單、借貸、保險、虛擬貨幣交易或投資顧問服務）。
@@ -142,12 +164,12 @@ export KEY_PASSWORD="<您的 Key 密碼>"
 
 ## 七、內部測試發布前檢查清單（Pre-Release Checklist）
 
-- [ ] **版本控制安全檢查**：確認 `git status` 不含 `.env`、`.jks`、`.keystore`、`google-services.json`、`*service-account*.json`、`local.properties` 或任何真實 API Key／密碼。
+- [ ] **版本控制安全與設定檢查**：確認 `git status` 不含 `.env`、`.jks`、`.keystore`、`*service-account*.json`、`client_secret*.json`、`local.properties` 或任何真實 API Key／密碼；同時確認 `app/google-services.json` **存在且未被 AI Studio 同步誤刪**。
 - [ ] **公開隱私權政策上線**：已將 `PRIVACY.md` 發布為可公開存取的 HTTPS 網址，且內容聯絡信箱為 `reson.teng@gmail.com`。
 - [ ] **AAB 簽署建置成功**：已透過環境變數以正式 Upload Key 成功建置 `app-release.aab`，且 `versionCode` / `versionName` 正確。
-- [ ] **Google Cloud SHA-1 完整登錄**：已將 **Play 應用程式簽署金鑰 SHA-1** 與 **Upload Key SHA-1** 皆加入 Google Cloud Android OAuth 用戶端（套件名稱 `com.aistudio.resonteng.kmvxqp`）。
+- [ ] **Google Cloud SHA-1 完整登錄**：已將 **Play 應用程式簽署金鑰 SHA-1**（含後量子金鑰，若有）與 **Upload Key SHA-1** 皆加入 Google Cloud Android OAuth 用戶端（套件名稱 `com.aistudio.resonteng.kmvxqp`）。
 - [ ] **測試人員名單雙邊同步**：測試人員 Gmail 已同時加入 **Play Console 內部測試清單** 與 **Google Cloud OAuth 測試使用者**。
-- [ ] **商店基本資料與素材備妥**：已依 [`STORE_LISTING.md`](STORE_LISTING.md) 備齊圖示、主打圖、手機截圖與繁中介紹文案。
+- [ ] **商店基本資料與素材備妥**：已依 [`STORE_LISTING.md`](STORE_LISTING.md) 於本機備齊圖示、主打圖、手機截圖（不提交至 repo）與繁中介紹文案。
 - [ ] **實機安裝驗證（自內部測試下載）**：
   - [ ] 首次開啟顯示清楚標示「範例資料」的台股 ETF 總覽與紅漲綠跌視覺。
   - [ ] 新增／編輯／刪除持股、交易與股利後重開 App 資料不遺失。

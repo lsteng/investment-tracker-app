@@ -12,6 +12,24 @@
 
 ---
 
+## 文件索引
+
+本專案以 **OKF（Open Knowledge Format，Markdown + YAML frontmatter）** 維護知識文件，並將開發規範與隱私政策獨立拆分（本 README 不記載具體 App 版本號或商店／OAuth 審查即時狀態；版本號以 `app/build.gradle.kts` 為準）：
+
+| 文件 | 說明 |
+| --- | --- |
+| [`CODING_STYLE.md`](CODING_STYLE.md) | Kotlin／Compose 慣例、命名與分層規範、遙測 `setUserId` 規則、`google-services.json` 同步還原與版控守則 |
+| [`docs/overview.md`](docs/overview.md) | 產品總覽、五大分頁功能與知識包導覽 |
+| [`docs/architecture.md`](docs/architecture.md) | MVVM 架構分層、狀態流、領域計算、本地通知與 Firebase 遙測初始化 |
+| [`docs/data-sources.md`](docs/data-sources.md) | Room／DataStore／Keystore 結構、CSV 與 Sheets 匯入管線、BYOK Gemini API 規格 |
+| [`docs/release.md`](docs/release.md) | 建置簽署流程、`google-services.json` 版控還原、OAuth SHA-1 對齊與發版核對 |
+| [`docs/privacy.md`](docs/privacy.md) | 隱私邊界、最小權限矩陣與 Google Play Data Safety 技術對照 |
+| [`docs/PLAY_INTERNAL_TESTING.md`](docs/PLAY_INTERNAL_TESTING.md) | Google Play Console 內部測試發布實作指南 |
+| [`docs/STORE_LISTING.md`](docs/STORE_LISTING.md) | Google Play 商店文案、本機素材規格與審核備註草稿 |
+| [`PRIVACY.md`](PRIVACY.md) | 公開隱私權政策（供使用者與 Google Play 商店連結） |
+
+---
+
 ## 核心功能
 
 1. **總覽儀表板**
@@ -25,7 +43,7 @@
 3. **CSV 與私人 Google Sheets 匯入**
    - **已發布 Google Sheet CSV 連結**：貼上「發布到網路」產生的 CSV 網址即可解析匯入。
    - **本機 CSV 檔案匯入**：透過 Android 系統檔案選擇器（Storage Access Framework）匯入，無須申請敏感儲存空間權限。
-   - **私人 Google Sheet 唯讀匯入（獨立 OAuth）**：透過 Android Credential Manager 與 Google Identity Services 登入 Google 帳戶（不透過 Firebase Auth），僅請求最小唯讀權限 `spreadsheets.readonly`，貼上私人試算表網址或 ID 並選擇工作表即可直接讀取。目前 OAuth 同意畫面仍在測試階段，私人 Google Sheet 登入僅開放測試使用者；一般使用者可改用已發布 CSV 連結或本機 CSV 檔案匯入，待 Google 驗證完成後再開放公開登入。
+   - **私人 Google Sheet 唯讀匯入（獨立 OAuth）**：透過 Android Credential Manager 與 Google Identity Services 登入 Google 帳戶（不透過 Firebase Auth），僅請求最小唯讀權限 `spreadsheets.readonly`，貼上私人試算表網址或 ID 並選擇工作表即可直接讀取。若 OAuth 同意畫面設為測試模式，僅測試人員名單內帳號可登入；任何使用者皆可隨時改用已發布 CSV 連結或本機 CSV 檔案匯入。
    - **匯入前驗證管線**：所有來源均共用欄位對應、格式驗證、錯誤列提示、重複資料略過／覆寫選項，並內建可複製的範本欄位與範例 CSV。
 4. **月投入（定期定額）計畫與本地通知**
    - 設定每月投入目標金額、扣款日與各 ETF 分配比例（自動驗證合計 100%），追蹤本月進度與歷月累計投入走勢。
@@ -54,9 +72,9 @@
 ## 環境需求與建置步驟
 
 ### 環境需求
-- **Android Studio**：Ladybug / Meerkat 或更新版本（支援 AGP 9.x）
+- **Android Studio**：支援專案 `gradle/libs.versions.toml` 所定義 AGP 與 Kotlin 之版本
 - **JDK**：JDK 17 或以上（專案編譯目標相容 Java 11）
-- **Android SDK**：`compileSdk 37`、`targetSdk 37`、`minSdk 24`（Android 7.0+）
+- **Android SDK**：依 `app/build.gradle.kts` 所定義之 `compileSdk`、`targetSdk` 與 `minSdk` 設定
 
 ### 本機建置 Debug 版本
 ```bash
@@ -82,7 +100,7 @@ export KEY_PASSWORD="your-key-password"
 ```
 建置完成後，AAB 位於 `app/build/outputs/bundle/release/app-release.aab`。
 
-> 完整 Google Play 內部測試與簽署流程請參閱 [`docs/PLAY_INTERNAL_TESTING.md`](docs/PLAY_INTERNAL_TESTING.md)。
+> 完整建置簽署、`app/google-services.json` 同步還原與 Google Play 發布流程，請參閱 [`docs/release.md`](docs/release.md) 與 [`docs/PLAY_INTERNAL_TESTING.md`](docs/PLAY_INTERNAL_TESTING.md)。
 
 ---
 
@@ -97,8 +115,7 @@ export KEY_PASSWORD="your-key-password"
    - 選擇 **外部（External）**，填寫應用程式名稱（如 `R.T.投資追蹤`）與開發者聯絡信箱。
    - 在 **資料存取權（Scopes）** 加入最小唯讀範圍：
      - `https://www.googleapis.com/auth/spreadsheets.readonly`
-     - `openid`、`email`、`profile`（僅供顯示目前登入帳戶）
-   - 在 **測試使用者（Test users）** 加入允許測試登入的 Gmail 帳號。
+   - 若同意畫面設定為測試模式，請於 **測試使用者（Test users）** 加入允許測試登入的 Gmail 帳號。
 3. **建立 Android OAuth 2.0 用戶端 ID（必要）**
    - 前往 **「Google Auth Platform → 用戶端 → 建立用戶端」**，應用程式類型選擇 **Android**。
    - **套件名稱（Package name）**：`com.aistudio.resonteng.kmvxqp`
@@ -132,55 +149,62 @@ export KEY_PASSWORD="your-key-password"
 ```text
 .
 ├── .env.example                        # 環境變數與 BYOK 說明（僅含註解佔位符）
-├── .gitignore                          # 嚴格排除機密、金鑰與建置產物
+├── .gitignore                          # 排除機密、金鑰與建置產物（保留 app/google-services.json）
+├── CODING_STYLE.md                     # 程式碼風格、遙測與版控維護規範
 ├── LICENSE                             # MIT 開源授權條款
-├── PRIVACY.md                          # 隱私權政策
-├── README.md                           # 專案說明文件
-├── store-assets/                       # Google Play 商店圖示、主題圖片與手機截圖
-├── docs/
+├── PRIVACY.md                          # 公開隱私權政策
+├── README.md                           # 專案說明與文件索引
+├── docs/                               # OKF 知識包（Markdown + YAML frontmatter）
+│   ├── overview.md                     # 產品總覽與知識包導覽
+│   ├── architecture.md                 # 系統架構與技術分層
+│   ├── data-sources.md                 # 資料來源、儲存結構與外部連線
+│   ├── release.md                      # 建置簽署、同步還原與發布總覽
+│   ├── privacy.md                      # 隱私邊界、權限矩陣與 Data Safety 對照
 │   ├── PLAY_INTERNAL_TESTING.md        # Google Play Console 內部測試發布指南
-│   └── STORE_LISTING.md                # Google Play 商店上架文案與素材規格
+│   └── STORE_LISTING.md                # Google Play 商店文案與本機素材規格
 ├── gradle/
 │   └── libs.versions.toml              # 依賴版本目錄
-└── app/src/main/
-    ├── AndroidManifest.xml             # 應用程式與最小權限宣告
-    └── java/com/example/
-        ├── MainActivity.kt             # 主畫面與自適應底部導覽／側邊欄
-        ├── data/
-        │   ├── InvestmentRepository.kt # 持股、交易、股利與月投入資料協調層
-        │   ├── importer/
-        │   │   └── CsvImportEngine.kt  # CSV / Sheets 矩陣解析、驗證與去重引擎
-        │   ├── local/
-        │   │   ├── AppDatabase.kt      # Room 資料庫定義
-        │   │   ├── Daos.kt             # Room DAO 介面
-        │   │   └── Entities.kt         # Room 資料表實體
-        │   ├── preferences/
-        │   │   └── PreferencesRepository.kt # DataStore 偏好設定
-        │   ├── security/
-        │   │   └── SecureApiKeyStorage.kt   # Android Keystore AES-256-GCM 加密儲存
-        │   └── sheets/
-        │       ├── GoogleSheetsApiClient.kt # Google Sheets API v4 唯讀用戶端
-        │       └── GoogleSheetsAuthManager.kt # Credential Manager + OAuth 授權管理
-        ├── domain/
-        │   ├── ai/
-        │   │   └── AiSummaryRepository.kt   # BYOK Gemini API 摘要產生與免責規範
-        │   └── model/
-        │       └── PortfolioModels.kt       # 投組計算、定期定額與統計領域模型
-        ├── notification/
-        │   ├── DcaNotificationScheduler.kt  # AlarmManager 每月提醒排程器
-        │   └── DcaReminderReceiver.kt       # 提醒廣播與開機重新排程接收器
-        └── ui/
-            ├── InvestmentViewModel.kt       # UI 狀態管理與業務操作協調
-            ├── components/
-            │   └── FinancialComponents.kt   # 共用金融數據卡片與圖表元件
-            ├── screens/
-            │   ├── DashboardScreen.kt       # 總覽儀表板
-            │   ├── HoldingsScreen.kt        # 持股、交易與股利管理
-            │   ├── DcaPlanScreen.kt         # 月投入（定期定額）計畫與紀錄
-            │   ├── ImportScreen.kt          # CSV / Sheet 匯入與預覽驗證
-            │   ├── PrivateGoogleSheetSection.kt # 私人 Google Sheet 登入與選表卡片
-            │   └── AiSettingsScreen.kt      # AI 評估摘要、BYOK Key 與通知設定
-            └── theme/                       # Material 3 色彩、字體與主題定義
+└── app/
+    ├── google-services.json            # Firebase Android 公開客戶端設定（納入版控）
+    └── src/main/
+        ├── AndroidManifest.xml         # 應用程式與最小權限宣告
+        └── java/com/example/
+            ├── MainActivity.kt             # 主畫面與自適應底部導覽／側邊欄
+            ├── data/
+            │   ├── InvestmentRepository.kt # 持股、交易、股利與月投入資料協調層
+            │   ├── importer/
+            │   │   └── CsvImportEngine.kt  # CSV / Sheets 矩陣解析、驗證與去重引擎
+            │   ├── local/
+            │   │   ├── AppDatabase.kt      # Room 資料庫定義
+            │   │   ├── Daos.kt             # Room DAO 介面
+            │   │   └── Entities.kt         # Room 資料表實體
+            │   ├── preferences/
+            │   │   └── PreferencesRepository.kt # DataStore 偏好設定
+            │   ├── security/
+            │   │   └── SecureApiKeyStorage.kt   # Android Keystore AES-256-GCM 加密儲存
+            │   └── sheets/
+            │       ├── GoogleSheetsApiClient.kt # Google Sheets API v4 唯讀用戶端
+            │       └── GoogleSheetsAuthManager.kt # Credential Manager + OAuth 授權管理
+            ├── domain/
+            │   ├── ai/
+            │   │   └── AiSummaryRepository.kt   # BYOK Gemini API 摘要產生與免責規範
+            │   └── model/
+            │       └── PortfolioModels.kt       # 投組計算、定期定額與統計領域模型
+            ├── notification/
+            │   ├── DcaNotificationScheduler.kt  # AlarmManager 每月提醒排程器
+            │   └── DcaReminderReceiver.kt       # 提醒廣播與開機重新排程接收器
+            └── ui/
+                ├── InvestmentViewModel.kt       # UI 狀態管理與業務操作協調
+                ├── components/
+                │   └── FinancialComponents.kt   # 共用金融數據卡片與圖表元件
+                ├── screens/
+                │   ├── DashboardScreen.kt       # 總覽儀表板
+                │   ├── HoldingsScreen.kt        # 持股、交易與股利管理
+                │   ├── DcaPlanScreen.kt         # 月投入（定期定額）計畫與紀錄
+                │   ├── ImportScreen.kt          # CSV / Sheet 匯入與預覽驗證
+                │   ├── PrivateGoogleSheetSection.kt # 私人 Google Sheet 登入與選表卡片
+                │   └── AiSettingsScreen.kt      # AI 評估摘要、BYOK Key 與通知設定
+                └── theme/                       # Material 3 色彩、字體與主題定義
 ```
 
 ---
