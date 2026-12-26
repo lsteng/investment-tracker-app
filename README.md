@@ -1,4 +1,4 @@
-# R.T.投資追蹤
+# R.T.投資追蹤 [![Android CI](https://github.com/lsteng/investment-tracker-app/actions/workflows/android.yml/badge.svg)](https://github.com/lsteng/investment-tracker-app/actions/workflows/android.yml)
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 ![Platform](https://img.shields.io/badge/Platform-Android%20(API%2024%2B)-green.svg)
@@ -227,3 +227,7 @@ export KEY_PASSWORD="your-key-password"
 ## 聯絡方式
 
 如有問題、建議或隱私權相關詢問，歡迎來信：`reson.teng@gmail.com`。
+
+## google-services.json（本機與 CI）
+
+`app/google-services.json` 不進版控（已列入 `.gitignore`）。Clone 後本機建置需自備該檔，放在 `app/google-services.json`；GitHub Actions CI 則由 repository secret `GOOGLE_SERVICES_JSON_B64`（該檔內容的 Base64）在建置前解碼注入。請勿提交該檔。

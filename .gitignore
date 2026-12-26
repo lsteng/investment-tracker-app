@@ -61,3 +61,6 @@ build/
 # --- OS Metadata ---
 .DS_Store
 Thumbs.db
+
+# Firebase config: provide locally; CI injects from GOOGLE_SERVICES_JSON_B64 secret
+app/google-services.json

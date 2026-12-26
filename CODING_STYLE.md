@@ -127,3 +127,7 @@ com.example/
 
 ### 6.5 知識文件格式（OKF）
 - `docs/` 內的知識文件採用 **OKF（Open Knowledge Format，Markdown + YAML frontmatter）** 格式，每篇均應包含 `title`、`type`、`tags`、`updated` 等欄位，內容須對應本 App 真實實作，不得編造未實作功能。
+
+## google-services.json（本機與 CI）
+
+`app/google-services.json` 不進版控（已列入 `.gitignore`）。Clone 後本機建置需自備該檔，放在 `app/google-services.json`；GitHub Actions CI 則由 repository secret `GOOGLE_SERVICES_JSON_B64`（該檔內容的 Base64）在建置前解碼注入。請勿提交該檔。
