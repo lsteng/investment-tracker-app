@@ -62,14 +62,14 @@ export KEY_PASSWORD="<key-password>"
 ## 三、版控與同步關鍵檢查
 
 ### 1. `app/google-services.json` 版控與 AI Studio 同步還原
-- `app/google-services.json`（Firebase 專案 `rtinvestmentapp` 公開客戶端設定）**刻意納入 Git 版控**（`.gitignore` 不忽略），供 Gradle `google-services` 與 `firebase-crashlytics` 外掛編譯使用。
+- `app/google-services.json`（Firebase 專案 `rtinvestmentapp` 公開客戶端設定）**刻意不進版控，CI 由 Secret 注入**（`.gitignore` 不忽略），供 Gradle `google-services` 與 `firebase-crashlytics` 外掛編譯使用。
 - **AI Studio 同步注意**：透過 AI Studio 同步至 GitHub 時，同步機制可能會將 `app/google-services.json` 刪除。每次同步推送後，務必確認 GitHub 與本機的 `app/google-services.json` 仍存在；若遺失請立即從前次提交或備份還原：
   ```bash
   git checkout HEAD~1 -- app/google-services.json
   ```
 
 ### 2. 商店視覺素材不進 Repository
-- Google Play 所需二進位素材（512×512 App Icon、1024×500 主打圖、手機／平板截圖）**不納入 Git 版控**，應於本機整理並直接上傳至 Play Console。
+- Google Play 所需二進位素材（512×512 App Icon、1024×500 主打圖、手機／平板截圖）**不不進版控，CI 由 Secret 注入**，應於本機整理並直接上傳至 Play Console。
 - 上架繁中文字文案、圖檔尺寸規格與審核備註集中維護於 [`STORE_LISTING.md`](STORE_LISTING.md)。
 
 ### 3. 嚴禁提交的機密檔案

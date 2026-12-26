@@ -165,7 +165,7 @@ export KEY_PASSWORD="your-key-password"
 ├── gradle/
 │   └── libs.versions.toml              # 依賴版本目錄
 └── app/
-    ├── google-services.json            # Firebase Android 公開客戶端設定（納入版控）
+    ├── google-services.json            # Firebase Android 公開客戶端設定（不進版控，CI 由 Secret 注入）
     └── src/main/
         ├── AndroidManifest.xml         # 應用程式與最小權限宣告
         └── java/com/example/

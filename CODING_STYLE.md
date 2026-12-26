@@ -110,7 +110,7 @@ com.example/
 ## 6. 版本控制、同步與文件維護規範
 
 ### 6.1 `app/google-services.json` 版控與 AI Studio 同步還原
-- `app/google-services.json` 僅包含 Firebase Android 公開客戶端識別設定（不含私鑰），**刻意納入 Git 版控**（`.gitignore` 不忽略此檔），以確保本機與 CI 皆能正常編譯 Firebase Analytics 與 Crashlytics。
+- `app/google-services.json` 僅包含 Firebase Android 公開客戶端識別設定（不含私鑰），**刻意不進版控，CI 由 Secret 注入**（`.gitignore` 不忽略此檔），以確保本機與 CI 皆能正常編譯 Firebase Analytics 與 Crashlytics。
 - **重要注意事項**：透過 **AI Studio 同步 GitHub** 時，平台同步機制可能會自動刪除 `app/google-services.json`。每次同步並推送至 GitHub 後，**務必檢查 `app/google-services.json` 是否仍存在**；若發現遺失，須立即從 Git 歷史或本機備份還原並補提交（例如 `git checkout HEAD~1 -- app/google-services.json`）。
 
 ### 6.2 敏感機密絕不進版控

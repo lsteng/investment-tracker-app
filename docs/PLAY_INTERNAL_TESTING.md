@@ -23,7 +23,7 @@ related:
 
 本指南協助您將 **R.T.投資追蹤**（`applicationId`: `com.aistudio.resonteng.kmvxqp`）安全地上傳至 Google Play Console 進行 **內部測試（Internal Testing）**，並確保私人 Google Sheet OAuth 登入在 Play 商店下載的測試版本中可正常運作。總覽流程與同步注意事項請併同參閱 [`release.md`](release.md)。
 
-> **安全鐵律**：本機上傳金鑰（`.jks`／`.keystore`）、金鑰密碼、API Key 與 OAuth Client Secret **絕不可提交至 Git Repository**（`app/google-services.json` 為 Firebase 公開客戶端識別設定，刻意納入版控）。
+> **安全鐵律**：本機上傳金鑰（`.jks`／`.keystore`）、金鑰密碼、API Key 與 OAuth Client Secret **絕不可提交至 Git Repository**（`app/google-services.json` 為 Firebase 公開客戶端識別設定，刻意不進版控，CI 由 Secret 注入）。
 
 ---
 
