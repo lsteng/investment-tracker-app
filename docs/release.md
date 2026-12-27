@@ -39,6 +39,8 @@ related:
 
 ## 二、建置與簽署流程
 
+GitHub Actions CI 使用 Java 21 執行 `./gradlew testDebugUnitTest assembleDebug`。
+
 ### Debug APK（本機測試）
 ```bash
 ./gradlew assembleDebug

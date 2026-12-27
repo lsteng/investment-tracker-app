@@ -77,6 +77,8 @@
 - **Android SDK**：依 `app/build.gradle.kts` 所定義之 `compileSdk`、`targetSdk` 與 `minSdk` 設定
 
 ### 本機建置 Debug 版本
+
+GitHub Actions CI 使用 Java 21 執行 `./gradlew testDebugUnitTest assembleDebug`。
 ```bash
 git clone https://github.com/lsteng/investment-tracker-app.git
 cd investment-tracker-app
