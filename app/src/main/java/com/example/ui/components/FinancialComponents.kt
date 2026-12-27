@@ -22,14 +22,9 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -39,7 +34,6 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.TextUnit
@@ -150,13 +144,17 @@ fun SectionHeader(
         horizontalArrangement = Arrangement.SpaceBetween
     ) {
         Column(modifier = Modifier.weight(1f)) {
-            Text(
+            AutoSizeText(
                 text = title,
                 style = MaterialTheme.typography.titleLarge,
-                color = MaterialTheme.colorScheme.onBackground
+                color = MaterialTheme.colorScheme.onBackground,
+                minFontSize = 15.sp,
+                maxLines = 2,
+                softWrap = true,
+                overflow = TextOverflow.Ellipsis
             )
             if (!subtitle.isNullOrBlank()) {
-                Spacer(modifier = Modifier.height(2.dp))
+                Spacer(modifier = Modifier.height(3.dp))
                 Text(
                     text = subtitle,
                     style = MaterialTheme.typography.bodySmall,
@@ -172,9 +170,9 @@ fun SectionHeader(
 }
 
 /**
- * Displays numeric currency/percentage values cleanly on one line by shrinking font size down to
- * [minFontSize] when space is tight; if still wider at [minFontSize], allows wrapping up to 2 lines
- * instead of truncating digits with an ellipsis.
+ * Displays numeric currency/percentage values cleanly on one line by shrinking font size (and
+ * proportional lineHeight) down to [minFontSize] via [AutoSizeText], falling back to ellipsis
+ * rather than clipping digits.
  */
 @Composable
 fun AutoShrinkNumberText(
@@ -184,40 +182,18 @@ fun AutoShrinkNumberText(
     modifier: Modifier = Modifier,
     minFontSize: TextUnit = 10.sp,
     textAlign: TextAlign? = null,
-    allowFallbackWrap: Boolean = true
+    allowFallbackWrap: Boolean = false
 ) {
-    var fontSize by remember(text, style.fontSize) { mutableStateOf(style.fontSize) }
-    var useFallbackWrap by remember(text, style.fontSize) { mutableStateOf(false) }
-    var readyToDraw by remember(text, style.fontSize) { mutableStateOf(false) }
-
-    Text(
+    AutoSizeText(
         text = text,
-        style = style.copy(fontSize = fontSize),
+        style = style,
         color = color,
+        minFontSize = minFontSize,
+        maxLines = if (allowFallbackWrap) 2 else 1,
+        softWrap = allowFallbackWrap,
+        overflow = TextOverflow.Ellipsis,
         textAlign = textAlign,
-        maxLines = if (useFallbackWrap) 2 else 1,
-        softWrap = useFallbackWrap,
-        overflow = TextOverflow.Clip,
-        onTextLayout = { result ->
-            if (!useFallbackWrap && result.didOverflowWidth) {
-                val nextSize = fontSize.value * 0.9f
-                if (nextSize >= minFontSize.value) {
-                    fontSize = nextSize.sp
-                } else if (allowFallbackWrap) {
-                    fontSize = minFontSize
-                    useFallbackWrap = true
-                    readyToDraw = true
-                } else {
-                    fontSize = minFontSize
-                    readyToDraw = true
-                }
-            } else {
-                readyToDraw = true
-            }
-        },
-        modifier = modifier.drawWithContent {
-            if (readyToDraw) drawContent()
-        }
+        modifier = modifier
     )
 }
 
@@ -234,12 +210,15 @@ fun PnlBadge(
         color = bg,
         shape = RoundedCornerShape(8.dp)
     ) {
-        AutoShrinkNumberText(
+        AutoSizeText(
             text = "${TwFormat.twd(amount, showSign = true)} (${TwFormat.percent(returnRate, showSign = true)})",
             style = MonoNumberSmall,
             color = fg,
             minFontSize = 10.sp,
-            modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp)
+            maxLines = 1,
+            softWrap = false,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)
         )
     }
 }
@@ -274,16 +253,21 @@ fun EmptyStateCard(
                 )
             }
             Spacer(modifier = Modifier.height(14.dp))
-            Text(
+            AutoSizeText(
                 text = title,
                 style = MaterialTheme.typography.titleMedium,
-                color = MaterialTheme.colorScheme.onSurface
+                color = MaterialTheme.colorScheme.onSurface,
+                minFontSize = 13.sp,
+                maxLines = 2,
+                softWrap = true,
+                textAlign = TextAlign.Center
             )
             Spacer(modifier = Modifier.height(6.dp))
             Text(
                 text = description,
                 style = MaterialTheme.typography.bodyMedium,
-                color = TextSecondary
+                color = TextSecondary,
+                textAlign = TextAlign.Center
             )
             if (action != null) {
                 Spacer(modifier = Modifier.height(16.dp))
@@ -337,18 +321,22 @@ fun AllocationDonutChart(
                 horizontalAlignment = Alignment.CenterHorizontally,
                 modifier = Modifier.widthIn(max = 94.dp)
             ) {
-                Text(
+                AutoSizeText(
                     text = "${active.size} 檔 ETF",
                     style = MaterialTheme.typography.titleMedium,
                     color = MaterialTheme.colorScheme.onSurface,
+                    minFontSize = 10.sp,
                     maxLines = 1,
-                    softWrap = false
+                    softWrap = false,
+                    textAlign = TextAlign.Center
                 )
-                AutoShrinkNumberText(
+                AutoSizeText(
                     text = TwFormat.twd(totalMarketValue),
                     style = MonoNumberSmall,
                     color = TextSecondary,
                     minFontSize = 9.sp,
+                    maxLines = 1,
+                    softWrap = false,
                     textAlign = TextAlign.Center
                 )
             }
@@ -376,19 +364,22 @@ fun AllocationDonutChart(
                                 .background(swatch)
                         )
                         Spacer(modifier = Modifier.width(8.dp))
-                        Text(
+                        AutoSizeText(
                             text = "${item.symbol} ${item.name}",
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurface,
+                            minFontSize = 10.sp,
                             maxLines = 1,
+                            softWrap = false,
                             overflow = TextOverflow.Ellipsis
                         )
                     }
                     Spacer(modifier = Modifier.width(8.dp))
-                    Text(
+                    AutoSizeText(
                         text = TwFormat.percent(item.weightPercent),
                         style = MonoNumberSmall,
                         color = ChampagneGold,
+                        minFontSize = 10.sp,
                         maxLines = 1,
                         softWrap = false
                     )
@@ -418,21 +409,25 @@ fun AllocationBarChart(
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Text(
+                    AutoSizeText(
                         text = "${item.symbol} ${item.name}",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurface,
+                        minFontSize = 10.sp,
                         maxLines = 1,
+                        softWrap = false,
                         overflow = TextOverflow.Ellipsis,
                         modifier = Modifier.weight(1f)
                     )
                     Spacer(modifier = Modifier.width(8.dp))
-                    Text(
+                    AutoSizeText(
                         text = "${TwFormat.twd(item.marketValue)} (${TwFormat.percent(item.weightPercent)})",
                         style = MonoNumberSmall,
                         color = TextSecondary,
+                        minFontSize = 10.sp,
                         maxLines = 1,
-                        softWrap = false
+                        softWrap = false,
+                        textAlign = TextAlign.End
                     )
                 }
                 Box(
@@ -569,10 +564,15 @@ fun CumulativeDcaChart(
             horizontalArrangement = Arrangement.SpaceAround
         ) {
             points.forEach { pt ->
-                Text(
+                AutoSizeText(
                     text = pt.label,
                     style = MaterialTheme.typography.labelSmall,
-                    color = TextMuted
+                    color = TextMuted,
+                    minFontSize = 9.sp,
+                    maxLines = 1,
+                    softWrap = false,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier.weight(1f)
                 )
             }
         }

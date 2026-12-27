@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -26,17 +27,14 @@ import androidx.compose.material.icons.filled.ErrorOutline
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Save
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -57,11 +55,17 @@ import com.example.data.local.DcaAllocationEntity
 import com.example.data.local.DcaRecordEntity
 import com.example.domain.model.TaiwanEtfCatalog
 import com.example.ui.AppUiState
+import com.example.ui.components.AdaptiveButton
+import com.example.ui.components.AdaptiveOutlinedButton
+import com.example.ui.components.AdaptiveTextButton
 import com.example.ui.components.AutoShrinkNumberText
+import com.example.ui.components.AutoSizeText
 import com.example.ui.components.CumulativeDcaChart
 import com.example.ui.components.EmptyStateCard
+import com.example.ui.components.EqualHeightButtonRow
 import com.example.ui.components.ResonCard
 import com.example.ui.components.SectionHeader
+import com.example.ui.components.SingleLineBadge
 import com.example.ui.components.TwFormat
 import com.example.ui.theme.BorderHairline
 import com.example.ui.theme.ChampagneGold
@@ -184,29 +188,23 @@ fun DcaPlanScreen(
                                 horizontalArrangement = Arrangement.SpaceBetween,
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
-                                Text(
+                                AutoSizeText(
                                     text = "${portfolio.currentYearMonth} 本月達成進度",
                                     style = MaterialTheme.typography.titleMedium,
                                     color = MaterialTheme.colorScheme.onSurface,
+                                    minFontSize = 13.sp,
+                                    maxLines = 1,
                                     modifier = Modifier.weight(1f)
                                 )
                                 Spacer(modifier = Modifier.width(8.dp))
                                 val pct = if (portfolio.monthlyTargetAmount > 0) {
                                     portfolio.currentMonthInvested / portfolio.monthlyTargetAmount * 100.0
                                 } else 0.0
-                                Surface(
-                                    color = if (pct >= 99.0) TaiwanLossGreenContainer else ChampagneGoldDark,
-                                    shape = RoundedCornerShape(8.dp)
-                                ) {
-                                    Text(
-                                        text = if (pct >= 99.0) "本月已達標" else "進度 ${TwFormat.percent(pct)}",
-                                        style = MaterialTheme.typography.labelSmall,
-                                        color = if (pct >= 99.0) TaiwanLossGreen else ChampagneGold,
-                                        maxLines = 1,
-                                        softWrap = false,
-                                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
-                                    )
-                                }
+                                SingleLineBadge(
+                                    text = if (pct >= 99.0) "本月已達標" else "進度 ${TwFormat.percent(pct)}",
+                                    containerColor = if (pct >= 99.0) TaiwanLossGreenContainer else ChampagneGoldDark,
+                                    contentColor = if (pct >= 99.0) TaiwanLossGreen else ChampagneGold
+                                )
                             }
 
                             Spacer(modifier = Modifier.height(10.dp))
@@ -216,25 +214,40 @@ fun DcaPlanScreen(
                                 horizontalArrangement = Arrangement.spacedBy(12.dp)
                             ) {
                                 Column(modifier = Modifier.weight(1f)) {
-                                    Text("本月已投入（不含期初）", style = MaterialTheme.typography.labelSmall, color = TextMuted)
+                                    AutoSizeText(
+                                        text = "本月已投入（不含期初）",
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = TextMuted,
+                                        minFontSize = 10.sp,
+                                        maxLines = 1
+                                    )
                                     AutoShrinkNumberText(
                                         text = TwFormat.twd(portfolio.currentMonthInvested),
                                         style = MonoNumberMedium,
                                         color = MaterialTheme.colorScheme.onSurface,
-                                        minFontSize = 13.sp
+                                        minFontSize = 13.sp,
+                                        modifier = Modifier.fillMaxWidth()
                                     )
                                 }
                                 Column(
                                     horizontalAlignment = Alignment.End,
                                     modifier = Modifier.weight(1f)
                                 ) {
-                                    Text("每月目標金額", style = MaterialTheme.typography.labelSmall, color = TextMuted)
+                                    AutoSizeText(
+                                        text = "每月目標金額",
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = TextMuted,
+                                        minFontSize = 10.sp,
+                                        maxLines = 1,
+                                        textAlign = TextAlign.End
+                                    )
                                     AutoShrinkNumberText(
                                         text = TwFormat.twd(portfolio.monthlyTargetAmount),
                                         style = MonoNumberMedium,
                                         color = ChampagneGold,
                                         minFontSize = 13.sp,
-                                        textAlign = TextAlign.End
+                                        textAlign = TextAlign.End,
+                                        modifier = Modifier.fillMaxWidth()
                                     )
                                 }
                             }
@@ -253,12 +266,15 @@ fun DcaPlanScreen(
 
                             Spacer(modifier = Modifier.height(14.dp))
 
-                            Button(
+                            AdaptiveButton(
+                                text = "一鍵將本月計畫記為已投入（自動產生交易）",
                                 onClick = { showExecuteConfirm = true },
                                 enabled = state.settings.hasDcaPlan &&
                                     state.settings.monthlyTargetAmount > 0.0 &&
                                     state.dcaAllocations.isNotEmpty() &&
                                     abs(state.dcaAllocations.sumOf { it.percentage } - 100.0) < 0.1,
+                                leadingIcon = Icons.Default.PlayArrow,
+                                minFontSize = 10.sp,
                                 colors = ButtonDefaults.buttonColors(
                                     containerColor = ChampagneGold,
                                     contentColor = ObsidianBg
@@ -266,11 +282,7 @@ fun DcaPlanScreen(
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .testTag("execute_monthly_dca_button")
-                            ) {
-                                Icon(Icons.Default.PlayArrow, contentDescription = null, modifier = Modifier.size(18.dp))
-                                Spacer(modifier = Modifier.width(6.dp))
-                                Text("一鍵將本月計畫記為已投入（自動產生交易）")
-                            }
+                            )
                         }
                     }
                 }
@@ -322,7 +334,13 @@ fun DcaPlanScreen(
                             OutlinedTextField(
                                 value = targetText,
                                 onValueChange = { targetText = it; planValidationError = null },
-                                label = { Text("每月投入金額 (TWD)") },
+                                label = {
+                                    AutoSizeText(
+                                        text = "每月投入金額 (TWD)",
+                                        minFontSize = 10.sp,
+                                        maxLines = 1
+                                    )
+                                },
                                 placeholder = { Text("請輸入金額") },
                                 singleLine = true,
                                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
@@ -333,11 +351,17 @@ fun DcaPlanScreen(
                             OutlinedTextField(
                                 value = dayText,
                                 onValueChange = { dayText = it; planValidationError = null },
-                                label = { Text("扣款日 (1-28)") },
+                                label = {
+                                    AutoSizeText(
+                                        text = "扣款日 (1-28)",
+                                        minFontSize = 10.sp,
+                                        maxLines = 1
+                                    )
+                                },
                                 singleLine = true,
                                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                                 modifier = Modifier
-                                    .weight(0.9f)
+                                    .weight(0.95f)
                                     .testTag("dca_day_input")
                             )
                         }
@@ -349,25 +373,23 @@ fun DcaPlanScreen(
                             modifier = Modifier.fillMaxWidth()
                         ) {
                             Row(
-                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.SpaceBetween
+                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
+                                verticalAlignment = Alignment.CenterVertically
                             ) {
-                                Row(verticalAlignment = Alignment.CenterVertically) {
-                                    Icon(
-                                        imageVector = if (isPercentValid) Icons.Default.CheckCircle else Icons.Default.ErrorOutline,
-                                        contentDescription = null,
-                                        tint = if (isPercentValid) TaiwanLossGreen else TaiwanGainRed,
-                                        modifier = Modifier.size(18.dp)
-                                    )
-                                    Spacer(modifier = Modifier.width(8.dp))
-                                    Text(
-                                        text = if (isPercentValid) "比例合計 100%，可儲存計畫"
-                                        else "目前合計 ${TwFormat.percent(totalPercent)}（須剛好等於 100%）",
-                                        style = MaterialTheme.typography.bodySmall,
-                                        color = if (isPercentValid) TaiwanLossGreen else TaiwanGainRed
-                                    )
-                                }
+                                Icon(
+                                    imageVector = if (isPercentValid) Icons.Default.CheckCircle else Icons.Default.ErrorOutline,
+                                    contentDescription = null,
+                                    tint = if (isPercentValid) TaiwanLossGreen else TaiwanGainRed,
+                                    modifier = Modifier.size(18.dp)
+                                )
+                                Spacer(modifier = Modifier.width(8.dp))
+                                Text(
+                                    text = if (isPercentValid) "比例合計 100%，可儲存計畫"
+                                    else "目前合計 ${TwFormat.percent(totalPercent)}（須剛好等於 100%）",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = if (isPercentValid) TaiwanLossGreen else TaiwanGainRed,
+                                    modifier = Modifier.weight(1f)
+                                )
                             }
                         }
 
@@ -382,15 +404,19 @@ fun DcaPlanScreen(
                                 horizontalArrangement = Arrangement.spacedBy(8.dp)
                             ) {
                                 Column(modifier = Modifier.weight(1f)) {
-                                    Text(
+                                    AutoSizeText(
                                         text = "${alloc.symbol} ${alloc.name}",
                                         style = MaterialTheme.typography.titleSmall,
-                                        color = MaterialTheme.colorScheme.onSurface
+                                        color = MaterialTheme.colorScheme.onSurface,
+                                        minFontSize = 12.sp,
+                                        maxLines = 1
                                     )
-                                    Text(
+                                    AutoSizeText(
                                         text = "約 ${TwFormat.twd(allocatedTwd)} / 月",
                                         style = MonoNumberSmall,
-                                        color = TextSecondary
+                                        color = TextSecondary,
+                                        minFontSize = 10.sp,
+                                        maxLines = 1
                                     )
                                 }
                                 OutlinedTextField(
@@ -403,7 +429,7 @@ fun DcaPlanScreen(
                                     singleLine = true,
                                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                                     modifier = Modifier
-                                        .width(96.dp)
+                                        .widthIn(min = 96.dp, max = 112.dp)
                                         .testTag("dca_alloc_pct_${alloc.symbol}")
                                 )
                                 IconButton(
@@ -428,21 +454,19 @@ fun DcaPlanScreen(
                             )
                         }
 
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(10.dp)
-                        ) {
-                            OutlinedButton(
+                        EqualHeightButtonRow(horizontalSpacing = 10.dp) {
+                            AdaptiveOutlinedButton(
+                                text = "加入 ETF",
                                 onClick = { showAddAllocDialog = true },
+                                leadingIcon = Icons.Default.Add,
+                                iconSize = 16.dp,
                                 modifier = Modifier
                                     .weight(1f)
+                                    .fillMaxHeight()
                                     .testTag("dca_add_etf_button")
-                            ) {
-                                Icon(Icons.Default.Add, contentDescription = null, modifier = Modifier.size(16.dp))
-                                Spacer(modifier = Modifier.width(4.dp))
-                                Text("加入 ETF")
-                            }
-                            Button(
+                            )
+                            AdaptiveButton(
+                                text = "儲存計畫",
                                 onClick = {
                                     val target = targetText.trim().toDoubleOrNull()
                                     val day = dayText.trim().toIntOrNull()
@@ -462,14 +486,13 @@ fun DcaPlanScreen(
                                         }
                                     }
                                 },
+                                leadingIcon = Icons.Default.Save,
+                                iconSize = 16.dp,
                                 modifier = Modifier
                                     .weight(1f)
+                                    .fillMaxHeight()
                                     .testTag("save_dca_plan_button")
-                            ) {
-                                Icon(Icons.Default.Save, contentDescription = null, modifier = Modifier.size(16.dp))
-                                Spacer(modifier = Modifier.width(6.dp))
-                                Text("儲存計畫")
-                            }
+                            )
                         }
                     }
                 }
@@ -540,18 +563,17 @@ fun DcaPlanScreen(
                 }
             },
             confirmButton = {
-                Button(
+                AdaptiveButton(
+                    text = "確認記為已投入",
                     onClick = {
                         showExecuteConfirm = false
                         onExecuteMonthlyDca("月投入計畫一鍵執行")
                     },
                     modifier = Modifier.testTag("confirm_execute_dca_button")
-                ) {
-                    Text("確認記為已投入")
-                }
+                )
             },
             dismissButton = {
-                TextButton(onClick = { showExecuteConfirm = false }) { Text("取消") }
+                AdaptiveTextButton(text = "取消", onClick = { showExecuteConfirm = false })
             }
         )
     }
@@ -562,19 +584,18 @@ fun DcaPlanScreen(
             title = { Text("刪除 ${rec.yearMonth} 投入紀錄？") },
             text = { Text("僅會移除此月的定期定額達成紀錄，已產生的個別買賣交易仍會保留於「持股」明細中。") },
             confirmButton = {
-                Button(
+                AdaptiveButton(
+                    text = "確認刪除",
                     onClick = {
                         onDeleteDcaRecord(rec.yearMonth)
                         deletingRecord = null
                     },
                     colors = ButtonDefaults.buttonColors(containerColor = TaiwanGainRed),
                     modifier = Modifier.testTag("confirm_delete_dca_record")
-                ) {
-                    Text("確認刪除")
-                }
+                )
             },
             dismissButton = {
-                TextButton(onClick = { deletingRecord = null }) { Text("取消") }
+                AdaptiveTextButton(text = "取消", onClick = { deletingRecord = null })
             }
         )
     }
@@ -598,20 +619,27 @@ private fun DcaRecordCard(
                     Text(
                         text = record.yearMonth,
                         style = MonoNumberSmall.copy(fontWeight = FontWeight.Bold),
-                        color = ChampagneGold
+                        color = ChampagneGold,
+                        maxLines = 1,
+                        softWrap = false
                     )
                     Spacer(modifier = Modifier.width(8.dp))
-                    Text(
+                    AutoSizeText(
                         text = "執行日 ${record.executedDate}",
                         style = MaterialTheme.typography.bodySmall,
-                        color = TextSecondary
+                        color = TextSecondary,
+                        minFontSize = 10.sp,
+                        maxLines = 1,
+                        modifier = Modifier.weight(1f)
                     )
                 }
                 Spacer(modifier = Modifier.height(4.dp))
-                Text(
+                AutoSizeText(
                     text = "實投 ${TwFormat.twd(record.investedAmount)} / 目標 ${TwFormat.twd(record.targetAmount)}（${TwFormat.percent(pct)}）",
                     style = MonoNumberSmall,
-                    color = MaterialTheme.colorScheme.onSurface
+                    color = MaterialTheme.colorScheme.onSurface,
+                    minFontSize = 10.sp,
+                    maxLines = 2
                 )
                 if (record.note.isNotBlank()) {
                     Text(
@@ -689,7 +717,8 @@ private fun AddDcaAllocationDialog(
             }
         },
         confirmButton = {
-            Button(
+            AdaptiveButton(
+                text = "加入",
                 onClick = {
                     val s = symbol.trim().uppercase()
                     val p = pctText.trim().toIntOrNull()
@@ -700,12 +729,10 @@ private fun AddDcaAllocationDialog(
                         else -> onAdd(s, name.trim().ifBlank { s }, p)
                     }
                 }
-            ) {
-                Text("加入")
-            }
+            )
         },
         dismissButton = {
-            TextButton(onClick = onDismiss) { Text("取消") }
+            AdaptiveTextButton(text = "取消", onClick = onDismiss)
         }
     )
 }

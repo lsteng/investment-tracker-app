@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -37,18 +38,13 @@ import androidx.compose.material.icons.filled.HelpOutline
 import androidx.compose.material.icons.filled.LockOpen
 import androidx.compose.material.icons.filled.ManageAccounts
 import androidx.compose.material.icons.filled.TableView
-import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -61,9 +57,17 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.example.data.sheets.GoogleSheetsAuthManager
 import com.example.ui.GoogleSheetsUiState
+import com.example.ui.components.AdaptiveButton
+import com.example.ui.components.AdaptiveFilterChip
+import com.example.ui.components.AdaptiveOutlinedButton
+import com.example.ui.components.AdaptiveTextButton
+import com.example.ui.components.AutoSizeText
+import com.example.ui.components.EqualHeightButtonRow
 import com.example.ui.components.ResonCard
+import com.example.ui.components.SingleLineBadge
 import com.example.ui.theme.AzureAccent
 import com.example.ui.theme.AzureDarkContainer
 import com.example.ui.theme.BorderHairline
@@ -139,23 +143,23 @@ fun PrivateGoogleSheetCard(
                         modifier = Modifier.size(20.dp)
                     )
                     Spacer(modifier = Modifier.width(8.dp))
-                    Text(
+                    AutoSizeText(
                         text = "私人 Google Sheet 授權匯入",
                         style = MaterialTheme.typography.titleMedium,
-                        color = MaterialTheme.colorScheme.onSurface
+                        color = MaterialTheme.colorScheme.onSurface,
+                        minFontSize = 13.sp,
+                        maxLines = 1
                     )
                 }
-                Surface(
-                    color = if (googleState.isAuthorized) TaiwanLossGreenContainer else AzureDarkContainer,
-                    shape = RoundedCornerShape(999.dp)
-                ) {
-                    Text(
-                        text = if (googleState.isAuthorized) "已授權唯讀" else "Sheets API",
-                        style = MaterialTheme.typography.labelSmall,
-                        color = if (googleState.isAuthorized) TaiwanLossGreen else AzureAccent,
-                        modifier = Modifier.padding(horizontal = 9.dp, vertical = 4.dp)
-                    )
-                }
+                Spacer(modifier = Modifier.width(8.dp))
+                SingleLineBadge(
+                    text = if (googleState.isAuthorized) "已授權唯讀" else "Sheets API",
+                    containerColor = if (googleState.isAuthorized) TaiwanLossGreenContainer else AzureDarkContainer,
+                    contentColor = if (googleState.isAuthorized) TaiwanLossGreen else AzureAccent,
+                    shape = RoundedCornerShape(999.dp),
+                    horizontalPadding = 9.dp,
+                    verticalPadding = 4.dp
+                )
             }
 
             Text(
@@ -166,7 +170,8 @@ fun PrivateGoogleSheetCard(
 
             // Account State / Sign-In Action
             if (!googleState.isAuthorized) {
-                Button(
+                AdaptiveButton(
+                    text = if (googleState.isAuthorizing) "正在連線 Google 授權…" else "使用 Google 帳戶登入",
                     onClick = {
                         val activity = context.findActivity()
                         if (activity != null) {
@@ -174,6 +179,8 @@ fun PrivateGoogleSheetCard(
                         }
                     },
                     enabled = !googleState.isAuthorizing,
+                    leadingIcon = Icons.AutoMirrored.Filled.Login,
+                    isLoading = googleState.isAuthorizing,
                     colors = ButtonDefaults.buttonColors(
                         containerColor = AzureAccent,
                         contentColor = ObsidianBg
@@ -181,19 +188,7 @@ fun PrivateGoogleSheetCard(
                     modifier = Modifier
                         .fillMaxWidth()
                         .testTag("google_sign_in_sheets_button")
-                ) {
-                    if (googleState.isAuthorizing) {
-                        CircularProgressIndicator(
-                            modifier = Modifier.size(18.dp),
-                            strokeWidth = 2.dp,
-                            color = ObsidianBg
-                        )
-                    } else {
-                        Icon(Icons.AutoMirrored.Filled.Login, contentDescription = null, modifier = Modifier.size(18.dp))
-                    }
-                    Spacer(modifier = Modifier.width(8.dp))
-                    Text(if (googleState.isAuthorizing) "正在連線 Google 授權…" else "使用 Google 帳戶登入")
-                }
+                )
             } else {
                 // Signed-in account panel
                 Surface(
@@ -237,11 +232,9 @@ fun PrivateGoogleSheetCard(
                             }
                         }
 
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(8.dp)
-                        ) {
-                            OutlinedButton(
+                        EqualHeightButtonRow(horizontalSpacing = 8.dp) {
+                            AdaptiveOutlinedButton(
+                                text = "切換帳戶",
                                 onClick = {
                                     val activity = context.findActivity()
                                     if (activity != null) {
@@ -249,25 +242,26 @@ fun PrivateGoogleSheetCard(
                                     }
                                 },
                                 enabled = !googleState.isAuthorizing,
+                                leadingIcon = Icons.Default.ManageAccounts,
+                                iconSize = 16.dp,
                                 modifier = Modifier
                                     .weight(1f)
+                                    .fillMaxHeight()
                                     .testTag("google_switch_account_button")
-                            ) {
-                                Icon(Icons.Default.ManageAccounts, contentDescription = null, modifier = Modifier.size(16.dp))
-                                Spacer(modifier = Modifier.width(6.dp))
-                                Text("切換帳戶")
-                            }
-                            OutlinedButton(
+                            )
+                            AdaptiveOutlinedButton(
+                                text = "登出",
                                 onClick = onSignOut,
                                 enabled = !googleState.isAuthorizing,
+                                leadingIcon = Icons.AutoMirrored.Filled.Logout,
+                                iconTint = TaiwanGainRed,
+                                textColor = TaiwanGainRed,
+                                iconSize = 16.dp,
                                 modifier = Modifier
                                     .weight(1f)
+                                    .fillMaxHeight()
                                     .testTag("google_sign_out_button")
-                            ) {
-                                Icon(Icons.AutoMirrored.Filled.Logout, contentDescription = null, modifier = Modifier.size(16.dp), tint = TaiwanGainRed)
-                                Spacer(modifier = Modifier.width(6.dp))
-                                Text("登出", color = TaiwanGainRed)
-                            }
+                            )
                         }
                     }
                 }
@@ -284,9 +278,12 @@ fun PrivateGoogleSheetCard(
                         .testTag("private_sheet_id_input")
                 )
 
-                Button(
+                AdaptiveButton(
+                    text = if (googleState.isLoadingMetadata) "讀取試算表工作表中…" else "讀取工作表清單",
                     onClick = onFetchMetadata,
                     enabled = !googleState.isLoadingMetadata && googleState.privateSheetInput.isNotBlank(),
+                    leadingIcon = Icons.Default.TableView,
+                    isLoading = googleState.isLoadingMetadata,
                     colors = ButtonDefaults.buttonColors(
                         containerColor = ChampagneGold,
                         contentColor = ObsidianBg
@@ -294,19 +291,7 @@ fun PrivateGoogleSheetCard(
                     modifier = Modifier
                         .fillMaxWidth()
                         .testTag("fetch_worksheets_button")
-                ) {
-                    if (googleState.isLoadingMetadata) {
-                        CircularProgressIndicator(
-                            modifier = Modifier.size(16.dp),
-                            strokeWidth = 2.dp,
-                            color = ObsidianBg
-                        )
-                    } else {
-                        Icon(Icons.Default.TableView, contentDescription = null, modifier = Modifier.size(18.dp))
-                    }
-                    Spacer(modifier = Modifier.width(6.dp))
-                    Text(if (googleState.isLoadingMetadata) "讀取試算表工作表中…" else "讀取工作表清單")
-                }
+                )
 
                 // Worksheet selection once metadata is fetched
                 googleState.spreadsheetMetadata?.let { meta ->
@@ -339,36 +324,26 @@ fun PrivateGoogleSheetCard(
                                 horizontalArrangement = Arrangement.spacedBy(8.dp)
                             ) {
                                 meta.worksheets.forEach { ws ->
-                                    FilterChip(
+                                    AdaptiveFilterChip(
                                         selected = googleState.selectedWorksheetTitle == ws.title,
                                         onClick = { onSelectWorksheet(ws.title) },
-                                        label = { Text(ws.title) },
+                                        label = ws.title,
                                         modifier = Modifier.testTag("worksheet_chip_${ws.title}")
                                     )
                                 }
                             }
 
-                            Button(
+                            AdaptiveButton(
+                                text = if (googleState.isLoadingWorksheet) "載入工作表資料中…"
+                                else "讀取「${googleState.selectedWorksheetTitle.orEmpty()}」並預覽匯入",
                                 onClick = onLoadWorksheetPreview,
                                 enabled = !googleState.isLoadingWorksheet && !googleState.selectedWorksheetTitle.isNullOrBlank(),
+                                leadingIcon = Icons.Default.CloudSync,
+                                isLoading = googleState.isLoadingWorksheet,
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .testTag("load_worksheet_preview_button")
-                            ) {
-                                if (googleState.isLoadingWorksheet) {
-                                    CircularProgressIndicator(
-                                        modifier = Modifier.size(16.dp),
-                                        strokeWidth = 2.dp
-                                    )
-                                } else {
-                                    Icon(Icons.Default.CloudSync, contentDescription = null, modifier = Modifier.size(18.dp))
-                                }
-                                Spacer(modifier = Modifier.width(6.dp))
-                                Text(
-                                    if (googleState.isLoadingWorksheet) "載入工作表資料中…"
-                                    else "讀取「${googleState.selectedWorksheetTitle.orEmpty()}」並預覽匯入"
-                                )
-                            }
+                            )
                         }
                     }
                 }
@@ -397,34 +372,23 @@ fun PrivateGoogleSheetCard(
                         Text(
                             text = googleState.authErrorMessage,
                             style = MaterialTheme.typography.bodySmall,
-                            color = TaiwanGainRed
+                            color = TaiwanGainRed,
+                            modifier = Modifier.weight(1f)
                         )
                     }
                 }
             }
 
             // Expandable Google Cloud OAuth Setup Guide (No Firebase)
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                TextButton(
-                    onClick = { showSetupGuide = !showSetupGuide },
-                    modifier = Modifier.testTag("toggle_oauth_setup_guide")
-                ) {
-                    Icon(Icons.Default.HelpOutline, contentDescription = null, modifier = Modifier.size(16.dp), tint = ChampagneGold)
-                    Spacer(modifier = Modifier.width(6.dp))
-                    Text("Google Cloud OAuth 設定步驟（免 Firebase）", color = ChampagneGold)
-                    Spacer(modifier = Modifier.width(4.dp))
-                    Icon(
-                        imageVector = if (showSetupGuide) Icons.Default.ExpandLess else Icons.Default.ExpandMore,
-                        contentDescription = null,
-                        tint = ChampagneGold,
-                        modifier = Modifier.size(18.dp)
-                    )
-                }
-            }
+            AdaptiveTextButton(
+                text = "Google Cloud OAuth 設定步驟（免 Firebase）",
+                onClick = { showSetupGuide = !showSetupGuide },
+                textColor = ChampagneGold,
+                leadingIcon = Icons.Default.HelpOutline,
+                trailingIcon = if (showSetupGuide) Icons.Default.ExpandLess else Icons.Default.ExpandMore,
+                minFontSize = 10.sp,
+                modifier = Modifier.testTag("toggle_oauth_setup_guide")
+            )
 
             AnimatedVisibility(visible = showSetupGuide) {
                 Surface(
@@ -508,12 +472,11 @@ fun PrivateGoogleSheetCard(
                                     .weight(1f)
                                     .testTag("optional_web_client_id_input")
                             )
-                            OutlinedButton(
+                            AdaptiveOutlinedButton(
+                                text = "儲存",
                                 onClick = { onSaveOptionalWebClientId(webClientIdDraft) },
                                 modifier = Modifier.testTag("save_web_client_id_button")
-                            ) {
-                                Text("儲存")
-                            }
+                            )
                         }
                     }
                 }

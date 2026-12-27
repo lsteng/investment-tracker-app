@@ -18,6 +18,11 @@
 - **台灣股市視覺慣例**：嚴格維持**紅漲綠跌**（`TaiwanGainRed` 表示正損益／上漲、`TaiwanLossGreen` 表示負損益／下跌）。
 - **Edge-to-Edge 與安全邊距**：於 `MainActivity` 啟用 `enableEdgeToEdge()`，並透過 `Scaffold(contentWindowInsets = WindowInsets.safeDrawing)` 正確處理狀態列與導覽列邊距。
 - **自適應版面**：使用 `BoxWithConstraints` 依可用寬度切換導覽形式（`maxWidth >= 600.dp` 採用 `NavigationRail`，否則使用 `NavigationBar`），不硬編碼螢幕像素尺寸。
+- **自適應文字與不換行等高按鈕**：
+  - 所有標題、關鍵金額／百分比、按鈕、Chip、SegmentedButton、Badge、表格欄位與導覽標籤統一使用 `ui/components/AdaptiveTextComponents.kt` 提供的共用元件（`AutoSizeText`、`AdaptiveButton`、`AdaptiveOutlinedButton`、`AdaptiveTextButton`、`AdaptiveFilterChip`、`SegmentedButtonLabel`、`SingleLineBadge`）。
+  - `AutoSizeText` 會在可讀上下限內自動縮小字級並等比例調整 `lineHeight`，真的放不下時才以單行省略號（`TextOverflow.Ellipsis`）收尾；禁止以會裁切文字的固定 `.height(...)` 包覆文字容器，改用 `heightIn(min = ...)` 與足夠的垂直 padding。
+  - 同列或同組並列按鈕與指標卡必須包在 `EqualHeightButtonRow`（`IntrinsicSize.Max` + 子元件 `.weight(1f).fillMaxHeight()`），按鈕文字預設單行不換行且圖示與文字垂直置中，避免因文字折行造成同列高度不一。
+  - 提示橫幅或卡片內若含動作按鈕，應採「上列標題＋右側單行動作按鈕、下列全寬說明文字」的分層排版，避免長段落與按鈕同列互擠導致換行或孤字錯位。
 - **無障礙與可測性**：
   - 所有互動元件保留至少 `48.dp × 48.dp` 觸控目標。
   - 所有非裝飾性 `Icon` / `Image` / `IconButton` 皆提供有意義的 `contentDescription`。
@@ -63,7 +68,7 @@ com.example/
 └── ui/                        # 狀態協調與 Jetpack Compose 畫面
     ├── InvestmentViewModel.kt # 合併 Repository Flow 產出單一 AppUiState，協調匯入／OAuth／AI／通知
     ├── screens/               # 五大分頁畫面與私人 Sheet 元件
-    ├── components/            # 共用金融數據卡片與圖表元件（FinancialComponents.kt）
+    ├── components/            # 共用自適應文字／按鈕元件（AdaptiveTextComponents.kt）與金融圖表元件（FinancialComponents.kt）
     └── theme/                 # Material 3 色彩、字體與主題
 ```
 

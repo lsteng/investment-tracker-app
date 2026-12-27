@@ -11,7 +11,7 @@ tags:
   - room
   - firebase-analytics
   - firebase-crashlytics
-updated: 2026-12-26
+updated: 2026-12-27
 status: active
 related:
   - overview.md
@@ -75,6 +75,7 @@ com.example/
 └── ui/
     ├── InvestmentViewModel.kt
     ├── components/
+    │   ├── AdaptiveTextComponents.kt
     │   └── FinancialComponents.kt
     ├── screens/
     │   ├── DashboardScreen.kt
@@ -123,6 +124,7 @@ com.example/
   - `maxWidth < 600.dp`：底部 `NavigationBar`
   - `maxWidth >= 600.dp`：左側 `NavigationRail`
 - 切頁時保留並還原各分頁狀態（`saveState = true`、`restoreState = true`、`launchSingleTop = true`）。
+- 全 App 文字、按鈕與表格欄位透過 `ui/components/AdaptiveTextComponents.kt`（`AutoSizeText`、`EqualHeightButtonRow`、`AdaptiveButton`／`AdaptiveOutlinedButton`／`AdaptiveTextButton`、`AdaptiveFilterChip`、`SegmentedButtonLabel`、`SingleLineBadge`）統一處理：依容器寬高自動縮放字級並等比例調整 `lineHeight`，同列按鈕與分段控制維持單行不換行且等高對齊，避免文字擠壓或上下裁切。
 
 ---
 

@@ -10,9 +10,11 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -38,13 +40,11 @@ import androidx.compose.material.icons.filled.Shield
 import androidx.compose.material.icons.filled.Visibility
 import androidx.compose.material.icons.filled.VisibilityOff
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.SegmentedButton
 import androidx.compose.material3.SegmentedButtonDefaults
@@ -53,7 +53,6 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -69,14 +68,24 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.example.domain.ai.AiPortfolioEvaluation
 import com.example.notification.DcaNotificationScheduler
 import com.example.ui.AiSummaryUiState
 import com.example.ui.ApiKeyUiState
 import com.example.ui.AppUiState
+import com.example.ui.components.AdaptiveButton
+import com.example.ui.components.AdaptiveButtonMinHeight
+import com.example.ui.components.AdaptiveOutlinedButton
+import com.example.ui.components.AdaptiveTextButton
+import com.example.ui.components.AutoSizeText
+import com.example.ui.components.EqualHeightButtonRow
 import com.example.ui.components.ResonCard
 import com.example.ui.components.SectionHeader
+import com.example.ui.components.SegmentedButtonLabel
+import com.example.ui.components.SingleLineBadge
 import com.example.ui.components.TwFormat
 import com.example.ui.theme.AzureAccent
 import com.example.ui.theme.BorderHairline
@@ -180,17 +189,21 @@ fun AiSettingsScreen(
                         selected = selectedSubTab == 0,
                         onClick = { selectedSubTab = 0 },
                         shape = SegmentedButtonDefaults.itemShape(index = 0, count = 2),
-                        modifier = Modifier.testTag("subtab_ai_summary")
+                        modifier = Modifier
+                            .heightIn(min = AdaptiveButtonMinHeight)
+                            .testTag("subtab_ai_summary")
                     ) {
-                        Text("AI 評估摘要")
+                        SegmentedButtonLabel("AI 評估摘要")
                     }
                     SegmentedButton(
                         selected = selectedSubTab == 1,
                         onClick = { selectedSubTab = 1 },
                         shape = SegmentedButtonDefaults.itemShape(index = 1, count = 2),
-                        modifier = Modifier.testTag("subtab_settings")
+                        modifier = Modifier
+                            .heightIn(min = AdaptiveButtonMinHeight)
+                            .testTag("subtab_settings")
                     ) {
-                        Text("設定（API Key／提醒）")
+                        SegmentedButtonLabel("設定（API Key／提醒）")
                     }
                 }
             }
@@ -227,10 +240,13 @@ fun AiSettingsScreen(
                                         modifier = Modifier.size(24.dp)
                                     )
                                     Spacer(modifier = Modifier.width(10.dp))
-                                    Text(
+                                    AutoSizeText(
                                         text = "AI 評估摘要目前為停用狀態",
                                         style = MaterialTheme.typography.titleMedium,
-                                        color = WarningAmber
+                                        color = WarningAmber,
+                                        minFontSize = 13.sp,
+                                        maxLines = 1,
+                                        modifier = Modifier.weight(1f)
                                     )
                                 }
 
@@ -247,28 +263,28 @@ fun AiSettingsScreen(
                                 )
 
                                 // Explicitly disabled generate button as requested
-                                Button(
+                                AdaptiveButton(
+                                    text = "產生 AI 評估摘要（需先設定 API Key）",
                                     onClick = {},
                                     enabled = false,
+                                    leadingIcon = Icons.Default.AutoAwesome,
+                                    minFontSize = 10.sp,
                                     modifier = Modifier
                                         .fillMaxWidth()
                                         .testTag("generate_ai_summary_button")
-                                ) {
-                                    Icon(Icons.Default.AutoAwesome, contentDescription = null, modifier = Modifier.size(18.dp))
-                                    Spacer(modifier = Modifier.width(6.dp))
-                                    Text("產生 AI 評估摘要（需先設定 API Key）")
-                                }
+                                )
 
-                                OutlinedButton(
+                                AdaptiveOutlinedButton(
+                                    text = "前往設定填入 Gemini API Key",
                                     onClick = { selectedSubTab = 1 },
+                                    leadingIcon = Icons.Default.Settings,
+                                    iconTint = ChampagneGold,
+                                    textColor = ChampagneGold,
+                                    minFontSize = 10.sp,
                                     modifier = Modifier
                                         .fillMaxWidth()
                                         .testTag("go_to_settings_for_key_button")
-                                ) {
-                                    Icon(Icons.Default.Settings, contentDescription = null, modifier = Modifier.size(18.dp), tint = ChampagneGold)
-                                    Spacer(modifier = Modifier.width(6.dp))
-                                    Text("前往設定填入 Gemini API Key", color = ChampagneGold)
-                                }
+                                )
                             }
                         }
                     }
@@ -288,7 +304,10 @@ fun AiSettingsScreen(
                                     horizontalArrangement = Arrangement.SpaceBetween,
                                     verticalAlignment = Alignment.CenterVertically
                                 ) {
-                                    Row(verticalAlignment = Alignment.CenterVertically) {
+                                    Row(
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        modifier = Modifier.weight(1f)
+                                    ) {
                                         Icon(
                                             imageVector = Icons.Default.Key,
                                             contentDescription = "已設定個人 Key",
@@ -296,30 +315,40 @@ fun AiSettingsScreen(
                                             modifier = Modifier.size(18.dp)
                                         )
                                         Spacer(modifier = Modifier.width(8.dp))
-                                        Column {
-                                            Text(
+                                        Column(modifier = Modifier.weight(1f)) {
+                                            AutoSizeText(
                                                 text = "已啟用個人 Gemini API Key",
                                                 style = MaterialTheme.typography.titleSmall,
-                                                color = TaiwanLossGreen
+                                                color = TaiwanLossGreen,
+                                                minFontSize = 12.sp,
+                                                maxLines = 1
                                             )
-                                            Text(
+                                            AutoSizeText(
                                                 text = "本機加密儲存：${apiKeyState.maskedPreview ?: "••••••••"}",
                                                 style = MonoNumberSmall,
-                                                color = TextSecondary
+                                                color = TextSecondary,
+                                                minFontSize = 10.sp,
+                                                maxLines = 1
                                             )
                                         }
                                     }
-                                    TextButton(
+                                    Spacer(modifier = Modifier.width(8.dp))
+                                    AdaptiveTextButton(
+                                        text = "管理 Key",
                                         onClick = { selectedSubTab = 1 },
+                                        textColor = ChampagneGold,
                                         modifier = Modifier.testTag("manage_key_link_button")
-                                    ) {
-                                        Text("管理 Key", color = ChampagneGold)
-                                    }
+                                    )
                                 }
 
-                                Button(
+                                AdaptiveButton(
+                                    text = if (aiState is AiSummaryUiState.Loading) "Gemini 分析中…"
+                                    else if (aiState is AiSummaryUiState.Success) "重新產生 AI 評估摘要"
+                                    else "產生 AI 評估摘要",
                                     onClick = onGenerateAiSummary,
                                     enabled = aiState !is AiSummaryUiState.Loading,
+                                    leadingIcon = Icons.Default.AutoAwesome,
+                                    isLoading = aiState is AiSummaryUiState.Loading,
                                     colors = ButtonDefaults.buttonColors(
                                         containerColor = ChampagneGold,
                                         contentColor = ObsidianBg
@@ -327,23 +356,7 @@ fun AiSettingsScreen(
                                     modifier = Modifier
                                         .fillMaxWidth()
                                         .testTag("generate_ai_summary_button")
-                                ) {
-                                    if (aiState is AiSummaryUiState.Loading) {
-                                        CircularProgressIndicator(
-                                            modifier = Modifier.size(18.dp),
-                                            strokeWidth = 2.dp,
-                                            color = ObsidianBg
-                                        )
-                                    } else {
-                                        Icon(Icons.Default.AutoAwesome, contentDescription = null, modifier = Modifier.size(18.dp))
-                                    }
-                                    Spacer(modifier = Modifier.width(8.dp))
-                                    Text(
-                                        if (aiState is AiSummaryUiState.Loading) "Gemini 分析中…"
-                                        else if (aiState is AiSummaryUiState.Success) "重新產生 AI 評估摘要"
-                                        else "產生 AI 評估摘要"
-                                    )
-                                }
+                                )
                             }
                         }
                     }
@@ -387,7 +400,11 @@ fun AiSettingsScreen(
                                             strokeWidth = 2.5.dp
                                         )
                                         Spacer(modifier = Modifier.width(12.dp))
-                                        Text("正在透過您的 Gemini API Key 產生繁體中文評估摘要…", style = MaterialTheme.typography.bodyMedium)
+                                        Text(
+                                            text = "正在透過您的 Gemini API Key 產生繁體中文評估摘要…",
+                                            style = MaterialTheme.typography.bodyMedium,
+                                            modifier = Modifier.weight(1f, fill = false)
+                                        )
                                     }
                                 }
                             }
@@ -411,19 +428,21 @@ fun AiSettingsScreen(
                                             style = MaterialTheme.typography.bodySmall,
                                             color = MaterialTheme.colorScheme.onSurface
                                         )
-                                        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                                            Button(
+                                        EqualHeightButtonRow(horizontalSpacing = 10.dp) {
+                                            AdaptiveButton(
+                                                text = "重試",
                                                 onClick = onGenerateAiSummary,
-                                                modifier = Modifier.weight(1f)
-                                            ) {
-                                                Text("重試")
-                                            }
-                                            OutlinedButton(
+                                                modifier = Modifier
+                                                    .weight(1f)
+                                                    .fillMaxHeight()
+                                            )
+                                            AdaptiveOutlinedButton(
+                                                text = "檢查 API Key",
                                                 onClick = { selectedSubTab = 1 },
-                                                modifier = Modifier.weight(1f)
-                                            ) {
-                                                Text("檢查 API Key")
-                                            }
+                                                modifier = Modifier
+                                                    .weight(1f)
+                                                    .fillMaxHeight()
+                                            )
                                         }
                                     }
                                 }
@@ -493,7 +512,10 @@ fun AiSettingsScreen(
                                 horizontalArrangement = Arrangement.SpaceBetween,
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
-                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    modifier = Modifier.weight(1f)
+                                ) {
                                     Icon(
                                         imageVector = Icons.Default.Key,
                                         contentDescription = "Gemini API Key",
@@ -501,23 +523,23 @@ fun AiSettingsScreen(
                                         modifier = Modifier.size(20.dp)
                                     )
                                     Spacer(modifier = Modifier.width(8.dp))
-                                    Text(
+                                    AutoSizeText(
                                         text = "個人 Gemini API Key",
                                         style = MaterialTheme.typography.titleMedium,
-                                        color = MaterialTheme.colorScheme.onSurface
+                                        color = MaterialTheme.colorScheme.onSurface,
+                                        minFontSize = 13.sp,
+                                        maxLines = 1
                                     )
                                 }
-                                Surface(
-                                    color = if (apiKeyState.hasSavedKey) TaiwanLossGreenContainer else WarningAmberContainer,
-                                    shape = RoundedCornerShape(999.dp)
-                                ) {
-                                    Text(
-                                        text = if (apiKeyState.hasSavedKey) "已加密儲存" else "尚未設定",
-                                        style = MaterialTheme.typography.labelSmall,
-                                        color = if (apiKeyState.hasSavedKey) TaiwanLossGreen else WarningAmber,
-                                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
-                                    )
-                                }
+                                Spacer(modifier = Modifier.width(8.dp))
+                                SingleLineBadge(
+                                    text = if (apiKeyState.hasSavedKey) "已加密儲存" else "尚未設定",
+                                    containerColor = if (apiKeyState.hasSavedKey) TaiwanLossGreenContainer else WarningAmberContainer,
+                                    contentColor = if (apiKeyState.hasSavedKey) TaiwanLossGreen else WarningAmber,
+                                    shape = RoundedCornerShape(999.dp),
+                                    horizontalPadding = 10.dp,
+                                    verticalPadding = 4.dp
+                                )
                             }
 
                             if (apiKeyState.hasSavedKey && apiKeyState.maskedPreview != null) {
@@ -528,15 +550,29 @@ fun AiSettingsScreen(
                                     modifier = Modifier.fillMaxWidth()
                                 ) {
                                     Row(
-                                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .padding(horizontal = 12.dp, vertical = 10.dp),
                                         horizontalArrangement = Arrangement.SpaceBetween,
                                         verticalAlignment = Alignment.CenterVertically
                                     ) {
-                                        Text("目前已儲存金鑰", style = MaterialTheme.typography.labelSmall, color = TextSecondary)
-                                        Text(
+                                        AutoSizeText(
+                                            text = "目前已儲存金鑰",
+                                            style = MaterialTheme.typography.labelSmall,
+                                            color = TextSecondary,
+                                            minFontSize = 10.sp,
+                                            maxLines = 1,
+                                            modifier = Modifier.weight(0.9f)
+                                        )
+                                        Spacer(modifier = Modifier.width(8.dp))
+                                        AutoSizeText(
                                             text = apiKeyState.maskedPreview,
                                             style = MonoNumberSmall.copy(fontWeight = FontWeight.Bold),
-                                            color = TaiwanLossGreen
+                                            color = TaiwanLossGreen,
+                                            minFontSize = 10.sp,
+                                            maxLines = 1,
+                                            textAlign = TextAlign.End,
+                                            modifier = Modifier.weight(1.1f)
                                         )
                                     }
                                 }
@@ -581,11 +617,9 @@ fun AiSettingsScreen(
                                     .testTag("gemini_api_key_input")
                             )
 
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.spacedBy(10.dp)
-                            ) {
-                                Button(
+                            EqualHeightButtonRow(horizontalSpacing = 10.dp) {
+                                AdaptiveButton(
+                                    text = "儲存 Key",
                                     onClick = {
                                         val trimmed = apiKeyInput.trim()
                                         if (trimmed.length < 10) {
@@ -597,20 +631,20 @@ fun AiSettingsScreen(
                                             apiKeyInputError = null
                                         }
                                     },
+                                    leadingIcon = Icons.Default.Save,
+                                    iconSize = 16.dp,
                                     colors = ButtonDefaults.buttonColors(
                                         containerColor = ChampagneGold,
                                         contentColor = ObsidianBg
                                     ),
                                     modifier = Modifier
                                         .weight(1f)
+                                        .fillMaxHeight()
                                         .testTag("save_api_key_button")
-                                ) {
-                                    Icon(Icons.Default.Save, contentDescription = null, modifier = Modifier.size(16.dp))
-                                    Spacer(modifier = Modifier.width(6.dp))
-                                    Text("儲存 Key")
-                                }
+                                )
 
-                                OutlinedButton(
+                                AdaptiveOutlinedButton(
+                                    text = "清除 Key",
                                     onClick = {
                                         if (apiKeyState.hasSavedKey) {
                                             showClearKeyConfirm = true
@@ -620,14 +654,15 @@ fun AiSettingsScreen(
                                         }
                                     },
                                     enabled = apiKeyState.hasSavedKey || apiKeyInput.isNotEmpty(),
+                                    leadingIcon = Icons.Default.Delete,
+                                    iconTint = TaiwanGainRed,
+                                    textColor = TaiwanGainRed,
+                                    iconSize = 16.dp,
                                     modifier = Modifier
                                         .weight(1f)
+                                        .fillMaxHeight()
                                         .testTag("clear_api_key_button")
-                                ) {
-                                    Icon(Icons.Default.Delete, contentDescription = null, modifier = Modifier.size(16.dp), tint = TaiwanGainRed)
-                                    Spacer(modifier = Modifier.width(6.dp))
-                                    Text("清除 Key", color = TaiwanGainRed)
-                                }
+                                )
                             }
 
                             // Purpose, security, and how-to-get-key explanation
@@ -697,11 +732,13 @@ fun AiSettingsScreen(
                                         modifier = Modifier.size(22.dp)
                                     )
                                     Spacer(modifier = Modifier.width(10.dp))
-                                    Column {
-                                        Text(
+                                    Column(modifier = Modifier.weight(1f)) {
+                                        AutoSizeText(
                                             text = "啟用每月定期定額提醒",
                                             style = MaterialTheme.typography.titleMedium,
-                                            color = MaterialTheme.colorScheme.onSurface
+                                            color = MaterialTheme.colorScheme.onSurface,
+                                            minFontSize = 13.sp,
+                                            maxLines = 1
                                         )
                                         Text(
                                             text = if (hasPermission) "系統通知權限：已允許" else "系統通知權限：尚未開啟（啟用時將請求）",
@@ -710,6 +747,7 @@ fun AiSettingsScreen(
                                         )
                                     }
                                 }
+                                Spacer(modifier = Modifier.width(8.dp))
                                 Switch(
                                     checked = reminderEnabled,
                                     onCheckedChange = { checked ->
@@ -741,17 +779,29 @@ fun AiSettingsScreen(
                                 OutlinedTextField(
                                     value = reminderDayText,
                                     onValueChange = { reminderDayText = it; reminderError = null },
-                                    label = { Text("每月日期 (1-28)") },
+                                    label = {
+                                        AutoSizeText(
+                                            text = "每月日期 (1-28)",
+                                            minFontSize = 9.sp,
+                                            maxLines = 1
+                                        )
+                                    },
                                     singleLine = true,
                                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                                     modifier = Modifier
-                                        .weight(1.1f)
+                                        .weight(1.15f)
                                         .testTag("reminder_day_input")
                                 )
                                 OutlinedTextField(
                                     value = reminderHourText,
                                     onValueChange = { reminderHourText = it; reminderError = null },
-                                    label = { Text("時 (0-23)") },
+                                    label = {
+                                        AutoSizeText(
+                                            text = "時 (0-23)",
+                                            minFontSize = 9.sp,
+                                            maxLines = 1
+                                        )
+                                    },
                                     singleLine = true,
                                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                                     modifier = Modifier
@@ -761,7 +811,13 @@ fun AiSettingsScreen(
                                 OutlinedTextField(
                                     value = reminderMinuteText,
                                     onValueChange = { reminderMinuteText = it; reminderError = null },
-                                    label = { Text("分 (0-59)") },
+                                    label = {
+                                        AutoSizeText(
+                                            text = "分 (0-59)",
+                                            minFontSize = 9.sp,
+                                            maxLines = 1
+                                        )
+                                    },
                                     singleLine = true,
                                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                                     modifier = Modifier
@@ -795,11 +851,9 @@ fun AiSettingsScreen(
                                 Text(reminderError!!, color = TaiwanGainRed, style = MaterialTheme.typography.bodySmall)
                             }
 
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.spacedBy(10.dp)
-                            ) {
-                                Button(
+                            EqualHeightButtonRow(horizontalSpacing = 10.dp) {
+                                AdaptiveButton(
+                                    text = "儲存排程",
                                     onClick = {
                                         val d = reminderDayText.trim().toIntOrNull()
                                         val h = reminderHourText.trim().toIntOrNull()
@@ -818,29 +872,28 @@ fun AiSettingsScreen(
                                             }
                                         }
                                     },
+                                    leadingIcon = Icons.Default.CheckCircle,
+                                    iconSize = 16.dp,
                                     modifier = Modifier
                                         .weight(1f)
+                                        .fillMaxHeight()
                                         .testTag("save_reminder_button")
-                                ) {
-                                    Icon(Icons.Default.CheckCircle, contentDescription = null, modifier = Modifier.size(16.dp))
-                                    Spacer(modifier = Modifier.width(6.dp))
-                                    Text("儲存排程")
-                                }
+                                )
 
-                                OutlinedButton(
+                                AdaptiveOutlinedButton(
+                                    text = "發送測試通知",
                                     onClick = {
                                         ensurePermissionThen {
                                             onSendTestNotification()
                                         }
                                     },
+                                    leadingIcon = Icons.Default.Send,
+                                    iconSize = 16.dp,
                                     modifier = Modifier
                                         .weight(1f)
+                                        .fillMaxHeight()
                                         .testTag("send_test_notification_button")
-                                ) {
-                                    Icon(Icons.Default.Send, contentDescription = null, modifier = Modifier.size(16.dp))
-                                    Spacer(modifier = Modifier.width(6.dp))
-                                    Text("發送測試通知")
-                                }
+                                )
                             }
                         }
                     }
@@ -867,31 +920,28 @@ fun AiSettingsScreen(
                                 style = MaterialTheme.typography.bodySmall,
                                 color = TextSecondary
                             )
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.spacedBy(10.dp)
-                            ) {
-                                OutlinedButton(
+                            EqualHeightButtonRow(horizontalSpacing = 10.dp) {
+                                AdaptiveOutlinedButton(
+                                    text = "清除範例資料",
                                     onClick = { showClearSampleDialog = true },
                                     enabled = state.portfolio.hasSampleData,
+                                    leadingIcon = Icons.Default.DeleteSweep,
+                                    iconSize = 16.dp,
                                     modifier = Modifier
                                         .weight(1f)
+                                        .fillMaxHeight()
                                         .testTag("settings_clear_sample_btn")
-                                ) {
-                                    Icon(Icons.Default.DeleteSweep, contentDescription = null, modifier = Modifier.size(16.dp))
-                                    Spacer(modifier = Modifier.width(6.dp))
-                                    Text("清除範例資料")
-                                }
-                                OutlinedButton(
+                                )
+                                AdaptiveOutlinedButton(
+                                    text = "載入示範資料",
                                     onClick = onReloadSampleData,
+                                    leadingIcon = Icons.Default.Refresh,
+                                    iconSize = 16.dp,
                                     modifier = Modifier
                                         .weight(1f)
+                                        .fillMaxHeight()
                                         .testTag("settings_reload_sample_btn")
-                                ) {
-                                    Icon(Icons.Default.Refresh, contentDescription = null, modifier = Modifier.size(16.dp))
-                                    Spacer(modifier = Modifier.width(6.dp))
-                                    Text("載入示範資料")
-                                }
+                                )
                             }
                         }
                     }
@@ -908,7 +958,8 @@ fun AiSettingsScreen(
             title = { Text("清除本機 Gemini API Key？") },
             text = { Text("清除後將會從裝置安全儲存中移除您的 Key，並停用 AI 評估摘要功能；其他投資追蹤資料不受影響。") },
             confirmButton = {
-                Button(
+                AdaptiveButton(
+                    text = "確認清除",
                     onClick = {
                         showClearKeyConfirm = false
                         apiKeyInput = ""
@@ -917,12 +968,10 @@ fun AiSettingsScreen(
                     },
                     colors = ButtonDefaults.buttonColors(containerColor = TaiwanGainRed),
                     modifier = Modifier.testTag("confirm_clear_api_key_button")
-                ) {
-                    Text("確認清除")
-                }
+                )
             },
             dismissButton = {
-                TextButton(onClick = { showClearKeyConfirm = false }) { Text("取消") }
+                AdaptiveTextButton(text = "取消", onClick = { showClearKeyConfirm = false })
             }
         )
     }
@@ -933,18 +982,17 @@ fun AiSettingsScreen(
             title = { Text("清除範例資料？") },
             text = { Text("將移除標記為「範例資料」的台股 ETF 與交易示範項目，您的個人新增或匯入紀錄不會受到影響。") },
             confirmButton = {
-                Button(
+                AdaptiveButton(
+                    text = "確認清除",
                     onClick = {
                         showClearSampleDialog = false
                         onClearSampleData()
                     },
                     colors = ButtonDefaults.buttonColors(containerColor = WarningAmber, contentColor = ObsidianBg)
-                ) {
-                    Text("確認清除")
-                }
+                )
             },
             dismissButton = {
-                TextButton(onClick = { showClearSampleDialog = false }) { Text("取消") }
+                AdaptiveTextButton(text = "取消", onClick = { showClearSampleDialog = false })
             }
         )
     }
@@ -966,18 +1014,22 @@ private fun AiEvaluationResultView(evaluation: AiPortfolioEvaluation) {
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Surface(color = ChampagneGoldDark, shape = RoundedCornerShape(999.dp)) {
-                        Text(
-                            text = "Gemini (${evaluation.modelUsed})",
-                            style = MaterialTheme.typography.labelSmall,
-                            color = ChampagneGold,
-                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
-                        )
-                    }
-                    Text(
+                    SingleLineBadge(
+                        text = "Gemini (${evaluation.modelUsed})",
+                        containerColor = ChampagneGoldDark,
+                        contentColor = ChampagneGold,
+                        shape = RoundedCornerShape(999.dp),
+                        horizontalPadding = 10.dp,
+                        verticalPadding = 4.dp,
+                        modifier = Modifier.weight(1f, fill = false)
+                    )
+                    Spacer(modifier = Modifier.width(8.dp))
+                    AutoSizeText(
                         text = evaluation.generatedAtLabel,
                         style = MonoNumberSmall,
-                        color = TextMuted
+                        color = TextMuted,
+                        minFontSize = 10.sp,
+                        maxLines = 1
                     )
                 }
                 Text(

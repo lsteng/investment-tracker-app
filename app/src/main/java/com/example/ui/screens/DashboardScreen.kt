@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -31,18 +32,14 @@ import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -59,19 +56,25 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.R
 import com.example.domain.model.HoldingSummary
 import com.example.ui.AppUiState
+import com.example.ui.components.AdaptiveButton
+import com.example.ui.components.AdaptiveFilterChip
+import com.example.ui.components.AdaptiveOutlinedButton
+import com.example.ui.components.AdaptiveTextButton
 import com.example.ui.components.AllocationBarChart
 import com.example.ui.components.AllocationDonutChart
 import com.example.ui.components.AutoShrinkNumberText
+import com.example.ui.components.AutoSizeText
 import com.example.ui.components.EmptyStateCard
+import com.example.ui.components.EqualHeightButtonRow
 import com.example.ui.components.PnlBadge
 import com.example.ui.components.ResonCard
 import com.example.ui.components.SectionHeader
+import com.example.ui.components.SingleLineBadge
 import com.example.ui.components.TwFormat
 import com.example.ui.theme.BorderHairline
 import com.example.ui.theme.ChampagneGold
@@ -160,38 +163,50 @@ fun DashboardScreen(
                         borderColor = WarningAmber.copy(alpha = 0.45f),
                         modifier = Modifier.testTag("sample_data_banner")
                     ) {
-                        Row(
+                        Column(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .padding(horizontal = 14.dp, vertical = 12.dp),
-                            verticalAlignment = Alignment.CenterVertically
+                                .padding(horizontal = 14.dp, vertical = 10.dp),
+                            verticalArrangement = Arrangement.spacedBy(4.dp)
                         ) {
-                            Icon(
-                                imageVector = Icons.Default.Info,
-                                contentDescription = "範例資料提示",
-                                tint = WarningAmber,
-                                modifier = Modifier.size(20.dp)
-                            )
-                            Spacer(modifier = Modifier.width(10.dp))
-                            Column(modifier = Modifier.weight(1f)) {
-                                Text(
-                                    text = "目前顯示「範例資料」",
-                                    style = MaterialTheme.typography.titleSmall,
-                                    color = WarningAmber
-                                )
-                                Text(
-                                    text = "內建 0050、006208、0056、00878、00919 示範部位，市價為手動參考價（非即時報價）。",
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.onSurface
-                                )
-                            }
-                            TextButton(
-                                onClick = { showClearSampleConfirm = true },
-                                contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp),
-                                modifier = Modifier.testTag("clear_sample_data_button")
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.SpaceBetween
                             ) {
-                                Text("清除範例", color = ChampagneGold, maxLines = 1, softWrap = false)
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    modifier = Modifier.weight(1f)
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Default.Info,
+                                        contentDescription = "範例資料提示",
+                                        tint = WarningAmber,
+                                        modifier = Modifier.size(20.dp)
+                                    )
+                                    Spacer(modifier = Modifier.width(8.dp))
+                                    AutoSizeText(
+                                        text = "目前顯示「範例資料」",
+                                        style = MaterialTheme.typography.titleSmall,
+                                        color = WarningAmber,
+                                        minFontSize = 12.sp,
+                                        maxLines = 1
+                                    )
+                                }
+                                Spacer(modifier = Modifier.width(8.dp))
+                                AdaptiveTextButton(
+                                    text = "清除範例",
+                                    onClick = { showClearSampleConfirm = true },
+                                    textColor = ChampagneGold,
+                                    minFontSize = 10.sp,
+                                    modifier = Modifier.testTag("clear_sample_data_button")
+                                )
                             }
+                            Text(
+                                text = "內建 0050、006208、0056、00878、00919 示範部位，市價為手動參考價（非即時報價）。",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurface
+                            )
                         }
                     }
                 }
@@ -233,22 +248,23 @@ fun DashboardScreen(
                             horizontalArrangement = Arrangement.SpaceBetween,
                             verticalAlignment = Alignment.CenterVertically
                         ) {
-                            Text(
+                            AutoSizeText(
                                 text = "總資產市值 (TWD)",
                                 style = MaterialTheme.typography.labelLarge,
-                                color = TextSecondary
+                                color = TextSecondary,
+                                minFontSize = 11.sp,
+                                maxLines = 1,
+                                modifier = Modifier.weight(1f)
                             )
-                            Surface(
-                                color = ChampagneGoldDark.copy(alpha = 0.85f),
-                                shape = RoundedCornerShape(999.dp)
-                            ) {
-                                Text(
-                                    text = "手動更新價格",
-                                    style = MaterialTheme.typography.labelSmall,
-                                    color = ChampagneGold,
-                                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
-                                )
-                            }
+                            Spacer(modifier = Modifier.width(8.dp))
+                            SingleLineBadge(
+                                text = "手動更新價格",
+                                containerColor = ChampagneGoldDark.copy(alpha = 0.85f),
+                                contentColor = ChampagneGold,
+                                shape = RoundedCornerShape(999.dp),
+                                horizontalPadding = 10.dp,
+                                verticalPadding = 4.dp
+                            )
                         }
                         Spacer(modifier = Modifier.height(6.dp))
                         AutoShrinkNumberText(
@@ -265,20 +281,21 @@ fun DashboardScreen(
                         )
 
                         Spacer(modifier = Modifier.height(18.dp))
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(12.dp)
-                        ) {
+                        EqualHeightButtonRow(horizontalSpacing = 12.dp) {
                             HeroMetricItem(
                                 label = "總投入成本",
                                 value = TwFormat.twd(portfolio.totalCost),
-                                modifier = Modifier.weight(1f)
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .fillMaxHeight()
                             )
                             HeroMetricItem(
                                 label = "累計現金股利",
                                 value = TwFormat.twd(portfolio.totalDividends),
                                 valueColor = ChampagneGold,
-                                modifier = Modifier.weight(1f)
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .fillMaxHeight()
                             )
                         }
                     }
@@ -305,7 +322,7 @@ fun DashboardScreen(
                                     modifier = Modifier.size(20.dp)
                                 )
                                 Spacer(modifier = Modifier.width(8.dp))
-                                Text(
+                                AutoSizeText(
                                     text = if (portfolio.hasDcaPlan) {
                                         "本月投入進度 (${portfolio.currentYearMonth})"
                                     } else {
@@ -313,22 +330,17 @@ fun DashboardScreen(
                                     },
                                     style = MaterialTheme.typography.titleMedium,
                                     color = MaterialTheme.colorScheme.onSurface,
-                                    maxLines = 2
+                                    minFontSize = 13.sp,
+                                    maxLines = 1
                                 )
                             }
                             Spacer(modifier = Modifier.width(8.dp))
-                            TextButton(
+                            AdaptiveTextButton(
+                                text = if (portfolio.hasDcaPlan) "管理計畫" else "設定計畫",
                                 onClick = onNavigateToDca,
-                                contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp),
+                                textColor = ChampagneGold,
                                 modifier = Modifier.testTag("dashboard_go_dca_button")
-                            ) {
-                                Text(
-                                    text = if (portfolio.hasDcaPlan) "管理計畫" else "設定計畫",
-                                    color = ChampagneGold,
-                                    maxLines = 1,
-                                    softWrap = false
-                                )
-                            }
+                            )
                         }
 
                         Spacer(modifier = Modifier.height(8.dp))
@@ -347,19 +359,20 @@ fun DashboardScreen(
                             )
                             if (portfolio.currentMonthInvested > 0.0) {
                                 Spacer(modifier = Modifier.height(6.dp))
-                                Text(
+                                AutoSizeText(
                                     text = "本月已記錄一般買進：${TwFormat.twd(portfolio.currentMonthInvested)}（不含期初匯入）",
                                     style = MonoNumberSmall,
-                                    color = ChampagneGold
+                                    color = ChampagneGold,
+                                    minFontSize = 11.sp,
+                                    maxLines = 2
                                 )
                             }
                             Spacer(modifier = Modifier.height(10.dp))
-                            OutlinedButton(
+                            AdaptiveOutlinedButton(
+                                text = "前往設定月投入計畫",
                                 onClick = onNavigateToDca,
                                 modifier = Modifier.testTag("dashboard_setup_dca_button")
-                            ) {
-                                Text("前往設定月投入計畫", maxLines = 1, softWrap = false)
-                            }
+                            )
                         } else {
                             val pct = if (portfolio.monthlyTargetAmount > 0.0) {
                                 (portfolio.currentMonthInvested / portfolio.monthlyTargetAmount * 100.0)
@@ -378,12 +391,14 @@ fun DashboardScreen(
                                     modifier = Modifier.weight(1f)
                                 )
                                 Spacer(modifier = Modifier.width(12.dp))
-                                Text(
+                                AutoSizeText(
                                     text = TwFormat.percent(pct),
                                     style = MonoNumberMedium,
                                     color = if (pct >= 100.0) ChampagneGold else MaterialTheme.colorScheme.secondary,
+                                    minFontSize = 13.sp,
                                     maxLines = 1,
-                                    softWrap = false
+                                    textAlign = TextAlign.End,
+                                    modifier = Modifier.weight(0.55f, fill = false)
                                 )
                             }
 
@@ -432,49 +447,41 @@ fun DashboardScreen(
                                 horizontalArrangement = Arrangement.SpaceBetween,
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
-                                Column(modifier = Modifier.weight(1f)) {
-                                    Text(
-                                        text = "資產配置分布",
-                                        style = MaterialTheme.typography.titleMedium,
-                                        color = MaterialTheme.colorScheme.onSurface
-                                    )
-                                    if (!allocationCategoryText.isNullOrBlank()) {
-                                        Text(
-                                            text = allocationCategoryText,
-                                            style = MaterialTheme.typography.bodySmall,
-                                            color = TextSecondary
-                                        )
-                                    }
-                                }
+                                AutoSizeText(
+                                    text = "資產配置分布",
+                                    style = MaterialTheme.typography.titleMedium,
+                                    color = MaterialTheme.colorScheme.onSurface,
+                                    minFontSize = 13.sp,
+                                    maxLines = 1,
+                                    modifier = Modifier.weight(1f)
+                                )
                                 Spacer(modifier = Modifier.width(8.dp))
                                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                                    FilterChip(
+                                    AdaptiveFilterChip(
                                         selected = useDonutChart,
                                         onClick = { useDonutChart = true },
-                                        label = { Text("圓餅", maxLines = 1, softWrap = false) },
-                                        leadingIcon = {
-                                            Icon(
-                                                imageVector = Icons.Default.DonutLarge,
-                                                contentDescription = "圓餅圖",
-                                                modifier = Modifier.size(16.dp)
-                                            )
-                                        },
+                                        label = "圓餅",
+                                        leadingIcon = Icons.Default.DonutLarge,
+                                        leadingIconDescription = "圓餅圖",
                                         modifier = Modifier.testTag("chart_toggle_donut")
                                     )
-                                    FilterChip(
+                                    AdaptiveFilterChip(
                                         selected = !useDonutChart,
                                         onClick = { useDonutChart = false },
-                                        label = { Text("長條", maxLines = 1, softWrap = false) },
-                                        leadingIcon = {
-                                            Icon(
-                                                imageVector = Icons.Default.BarChart,
-                                                contentDescription = "長條圖",
-                                                modifier = Modifier.size(16.dp)
-                                            )
-                                        },
+                                        label = "長條",
+                                        leadingIcon = Icons.Default.BarChart,
+                                        leadingIconDescription = "長條圖",
                                         modifier = Modifier.testTag("chart_toggle_bar")
                                     )
                                 }
+                            }
+                            if (!allocationCategoryText.isNullOrBlank()) {
+                                Spacer(modifier = Modifier.height(4.dp))
+                                Text(
+                                    text = allocationCategoryText,
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = TextSecondary
+                                )
                             }
 
                             Spacer(modifier = Modifier.height(16.dp))
@@ -498,13 +505,12 @@ fun DashboardScreen(
                     title = "持股清單",
                     subtitle = "點選價格圖示可隨時手動更新最新收盤參考價",
                     trailing = {
-                        TextButton(
+                        AdaptiveTextButton(
+                            text = "管理交易",
                             onClick = onNavigateToHoldings,
-                            contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp),
+                            textColor = ChampagneGold,
                             modifier = Modifier.testTag("dashboard_view_all_holdings")
-                        ) {
-                            Text("管理交易", color = ChampagneGold, maxLines = 1, softWrap = false)
-                        }
+                        )
                     }
                 )
             }
@@ -516,21 +522,25 @@ fun DashboardScreen(
                         title = "尚無台股 ETF 持股",
                         description = "您可以新增第一筆台股 ETF 持股與交易，或先載入內建範例資料體驗完整追蹤功能。",
                         action = {
-                            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                                Button(
+                            EqualHeightButtonRow(horizontalSpacing = 10.dp) {
+                                AdaptiveButton(
+                                    text = "新增持股",
                                     onClick = onNavigateToHoldings,
-                                    modifier = Modifier.testTag("empty_add_holding_button")
-                                ) {
-                                    Text("新增持股")
-                                }
-                                OutlinedButton(
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .fillMaxHeight()
+                                        .testTag("empty_add_holding_button")
+                                )
+                                AdaptiveOutlinedButton(
+                                    text = "載入範例",
                                     onClick = onReloadSampleData,
-                                    modifier = Modifier.testTag("empty_reload_sample_button")
-                                ) {
-                                    Icon(Icons.Default.Refresh, contentDescription = null, modifier = Modifier.size(16.dp))
-                                    Spacer(modifier = Modifier.width(6.dp))
-                                    Text("載入範例")
-                                }
+                                    leadingIcon = Icons.Default.Refresh,
+                                    iconSize = 16.dp,
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .fillMaxHeight()
+                                        .testTag("empty_reload_sample_button")
+                                )
                             }
                         }
                     )
@@ -569,21 +579,21 @@ fun DashboardScreen(
             title = { Text("清除所有範例資料？") },
             text = { Text("此操作僅會移除標記為「範例資料」的示範 ETF 與交易紀錄，不會影響您自行新增或匯入的個人資料。") },
             confirmButton = {
-                Button(
+                AdaptiveButton(
+                    text = "確認清除",
                     onClick = {
                         showClearSampleConfirm = false
                         onClearSampleData()
                     },
                     colors = ButtonDefaults.buttonColors(containerColor = WarningAmber, contentColor = ObsidianBg),
                     modifier = Modifier.testTag("confirm_clear_sample_button")
-                ) {
-                    Text("確認清除")
-                }
+                )
             },
             dismissButton = {
-                TextButton(onClick = { showClearSampleConfirm = false }) {
-                    Text("取消")
-                }
+                AdaptiveTextButton(
+                    text = "取消",
+                    onClick = { showClearSampleConfirm = false }
+                )
             }
         )
     }
@@ -603,12 +613,12 @@ private fun HeroMetricItem(
         border = androidx.compose.foundation.BorderStroke(1.dp, BorderHairline.copy(alpha = 0.7f))
     ) {
         Column(modifier = Modifier.padding(horizontal = 10.dp, vertical = 10.dp)) {
-            Text(
+            AutoSizeText(
                 text = label,
                 style = MaterialTheme.typography.labelSmall,
                 color = TextSecondary,
-                maxLines = 1,
-                softWrap = false
+                minFontSize = 10.sp,
+                maxLines = 1
             )
             Spacer(modifier = Modifier.height(4.dp))
             AutoShrinkNumberText(
@@ -643,47 +653,43 @@ private fun DashboardHoldingCard(
                     verticalAlignment = Alignment.CenterVertically,
                     modifier = Modifier.weight(1f)
                 ) {
-                    Surface(
-                        color = ChampagneGoldDark,
-                        shape = RoundedCornerShape(8.dp)
-                    ) {
-                        Text(
-                            text = holding.symbol,
-                            style = MonoNumberSmall.copy(fontWeight = FontWeight.Bold),
-                            color = ChampagneGold,
-                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
-                        )
-                    }
+                    SingleLineBadge(
+                        text = holding.symbol,
+                        containerColor = ChampagneGoldDark,
+                        contentColor = ChampagneGold,
+                        textStyle = MonoNumberSmall.copy(fontWeight = FontWeight.Bold),
+                        horizontalPadding = 8.dp,
+                        verticalPadding = 4.dp
+                    )
                     Spacer(modifier = Modifier.width(10.dp))
                     Column(modifier = Modifier.weight(1f)) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
-                            Text(
+                            AutoSizeText(
                                 text = holding.name,
                                 style = MaterialTheme.typography.titleMedium,
                                 color = MaterialTheme.colorScheme.onSurface,
+                                minFontSize = 13.sp,
                                 maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
                                 modifier = Modifier.weight(1f, fill = false)
                             )
                             if (holding.isSample) {
                                 Spacer(modifier = Modifier.width(6.dp))
-                                Surface(
-                                    color = WarningAmberContainer,
-                                    shape = RoundedCornerShape(4.dp)
-                                ) {
-                                    Text(
-                                        text = "範例",
-                                        style = MaterialTheme.typography.labelSmall,
-                                        color = WarningAmber,
-                                        modifier = Modifier.padding(horizontal = 5.dp, vertical = 1.dp)
-                                    )
-                                }
+                                SingleLineBadge(
+                                    text = "範例",
+                                    containerColor = WarningAmberContainer,
+                                    contentColor = WarningAmber,
+                                    shape = RoundedCornerShape(4.dp),
+                                    horizontalPadding = 6.dp,
+                                    verticalPadding = 2.dp
+                                )
                             }
                         }
-                        Text(
+                        AutoSizeText(
                             text = "${holding.category} ・ 權重 ${TwFormat.percent(holding.weightPercent)} ・ ${TwFormat.shares(holding.shares)}",
                             style = MaterialTheme.typography.bodySmall,
-                            color = TextSecondary
+                            color = TextSecondary,
+                            minFontSize = 10.sp,
+                            maxLines = 1
                         )
                     }
                 }
@@ -708,36 +714,42 @@ private fun DashboardHoldingCard(
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.Bottom
             ) {
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(
+                Column(modifier = Modifier.weight(1.05f)) {
+                    AutoSizeText(
                         text = "現價 ${TwFormat.price(holding.manualPrice)} / 均價 ${TwFormat.price(holding.averageCost)}",
                         style = MonoNumberSmall,
-                        color = TextSecondary
+                        color = TextSecondary,
+                        minFontSize = 10.sp,
+                        maxLines = 1
                     )
-                    Text(
+                    AutoSizeText(
                         text = "更新於 ${TwFormat.shortTime(holding.priceUpdatedAt)}",
                         style = MaterialTheme.typography.labelSmall,
-                        color = TextMuted
+                        color = TextMuted,
+                        minFontSize = 10.sp,
+                        maxLines = 1
                     )
                 }
                 Spacer(modifier = Modifier.width(8.dp))
                 Column(
                     horizontalAlignment = Alignment.End,
-                    modifier = Modifier.weight(1f)
+                    modifier = Modifier.weight(0.95f)
                 ) {
                     AutoShrinkNumberText(
                         text = TwFormat.twd(holding.marketValue),
                         style = MonoNumberSmall.copy(fontWeight = FontWeight.Bold),
                         color = MaterialTheme.colorScheme.onSurface,
                         minFontSize = 10.sp,
-                        textAlign = TextAlign.End
+                        textAlign = TextAlign.End,
+                        modifier = Modifier.fillMaxWidth()
                     )
                     AutoShrinkNumberText(
                         text = "${TwFormat.twd(holding.unrealizedPnl, showSign = true)} (${TwFormat.percent(holding.returnRate, showSign = true)})",
                         style = MonoNumberSmall,
                         color = TwFormat.pnlColor(holding.unrealizedPnl),
                         minFontSize = 10.sp,
-                        textAlign = TextAlign.End
+                        textAlign = TextAlign.End,
+                        modifier = Modifier.fillMaxWidth()
                     )
                 }
             }
@@ -782,7 +794,8 @@ fun QuickManualPriceDialog(
             }
         },
         confirmButton = {
-            Button(
+            AdaptiveButton(
+                text = "更新價格",
                 onClick = {
                     val value = priceText.trim().toDoubleOrNull()
                     if (value == null || value <= 0.0) {
@@ -792,12 +805,10 @@ fun QuickManualPriceDialog(
                     }
                 },
                 modifier = Modifier.testTag("confirm_manual_price_button")
-            ) {
-                Text("更新價格")
-            }
+            )
         },
         dismissButton = {
-            TextButton(onClick = onDismiss) { Text("取消") }
+            AdaptiveTextButton(text = "取消", onClick = onDismiss)
         }
     )
 }

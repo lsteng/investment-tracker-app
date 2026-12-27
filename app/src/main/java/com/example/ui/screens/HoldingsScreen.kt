@@ -8,9 +8,11 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -30,21 +32,16 @@ import androidx.compose.material.icons.filled.PriceChange
 import androidx.compose.material.icons.filled.ReceiptLong
 import androidx.compose.material.icons.filled.ShowChart
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.SegmentedButton
 import androidx.compose.material3.SegmentedButtonDefaults
 import androidx.compose.material3.SingleChoiceSegmentedButtonRow
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -56,17 +53,28 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.example.data.local.TransactionEntity
 import com.example.data.local.TransactionType
 import com.example.domain.model.HoldingSummary
 import com.example.domain.model.TaiwanEtfCatalog
 import com.example.domain.model.todayIsoDateString
 import com.example.ui.AppUiState
+import com.example.ui.components.AdaptiveButton
+import com.example.ui.components.AdaptiveButtonMinHeight
+import com.example.ui.components.AdaptiveFilterChip
+import com.example.ui.components.AdaptiveOutlinedButton
+import com.example.ui.components.AdaptiveTextButton
+import com.example.ui.components.AutoSizeText
 import com.example.ui.components.EmptyStateCard
+import com.example.ui.components.EqualHeightButtonRow
 import com.example.ui.components.ResonCard
 import com.example.ui.components.SectionHeader
+import com.example.ui.components.SegmentedButtonLabel
+import com.example.ui.components.SingleLineBadge
 import com.example.ui.components.TwFormat
 import com.example.ui.theme.AzureAccent
 import com.example.ui.theme.AzureDarkContainer
@@ -137,17 +145,21 @@ fun HoldingsScreen(
                         selected = selectedTab == 0,
                         onClick = { selectedTab = 0 },
                         shape = SegmentedButtonDefaults.itemShape(index = 0, count = 2),
-                        modifier = Modifier.testTag("tab_holdings_list")
+                        modifier = Modifier
+                            .heightIn(min = AdaptiveButtonMinHeight)
+                            .testTag("tab_holdings_list")
                     ) {
-                        Text("ETF 持股 (${state.portfolio.holdings.size})")
+                        SegmentedButtonLabel("ETF 持股 (${state.portfolio.holdings.size})")
                     }
                     SegmentedButton(
                         selected = selectedTab == 1,
                         onClick = { selectedTab = 1 },
                         shape = SegmentedButtonDefaults.itemShape(index = 1, count = 2),
-                        modifier = Modifier.testTag("tab_transactions_list")
+                        modifier = Modifier
+                            .heightIn(min = AdaptiveButtonMinHeight)
+                            .testTag("tab_transactions_list")
                     ) {
-                        Text("交易與股利 (${state.transactions.size})")
+                        SegmentedButtonLabel("交易與股利 (${state.transactions.size})")
                     }
                 }
             }
@@ -155,36 +167,31 @@ fun HoldingsScreen(
             if (selectedTab == 0) {
                 // Quick action buttons
                 item {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(10.dp)
-                    ) {
-                        OutlinedButton(
+                    EqualHeightButtonRow(horizontalSpacing = 10.dp) {
+                        AdaptiveOutlinedButton(
+                            text = "新增 ETF 標的",
                             onClick = {
                                 editingHolding = null
                                 showHoldingEditor = true
                             },
+                            leadingIcon = Icons.Default.Add,
                             modifier = Modifier
                                 .weight(1f)
+                                .fillMaxHeight()
                                 .testTag("add_etf_holding_button")
-                        ) {
-                            Icon(Icons.Default.Add, contentDescription = null, modifier = Modifier.size(18.dp))
-                            Spacer(modifier = Modifier.width(6.dp))
-                            Text("新增 ETF 標的")
-                        }
-                        Button(
+                        )
+                        AdaptiveButton(
+                            text = "記一筆買賣/股利",
                             onClick = {
                                 editingTx = null
                                 showTxEditor = true
                             },
+                            leadingIcon = Icons.Default.ReceiptLong,
                             modifier = Modifier
                                 .weight(1f)
+                                .fillMaxHeight()
                                 .testTag("add_transaction_top_button")
-                        ) {
-                            Icon(Icons.Default.ReceiptLong, contentDescription = null, modifier = Modifier.size(18.dp))
-                            Spacer(modifier = Modifier.width(6.dp))
-                            Text("記一筆買賣/股利")
-                        }
+                        )
                     }
                 }
 
@@ -223,17 +230,17 @@ fun HoldingsScreen(
                                 .horizontalScroll(rememberScrollState()),
                             horizontalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
-                            FilterChip(
+                            AdaptiveFilterChip(
                                 selected = filterSymbol == null,
                                 onClick = { filterSymbol = null },
-                                label = { Text("全部 (${state.transactions.size})") },
+                                label = "全部 (${state.transactions.size})",
                                 modifier = Modifier.testTag("tx_filter_all")
                             )
                             state.portfolio.holdings.forEach { h ->
-                                FilterChip(
+                                AdaptiveFilterChip(
                                     selected = filterSymbol == h.symbol,
                                     onClick = { filterSymbol = h.symbol },
-                                    label = { Text(h.symbol) },
+                                    label = h.symbol,
                                     modifier = Modifier.testTag("tx_filter_${h.symbol}")
                                 )
                             }
@@ -308,19 +315,18 @@ fun HoldingsScreen(
             title = { Text("刪除 ${target.symbol} ${target.name}？") },
             text = { Text("確定要刪除此 ETF 持股嗎？此標的底下的 ${target.transactionCount} 筆交易與股利紀錄也會一併移除且無法復原。") },
             confirmButton = {
-                Button(
+                AdaptiveButton(
+                    text = "確認刪除",
                     onClick = {
                         onDeleteHolding(target.symbol)
                         deletingHolding = null
                     },
                     colors = ButtonDefaults.buttonColors(containerColor = TaiwanGainRed),
                     modifier = Modifier.testTag("confirm_delete_holding_button")
-                ) {
-                    Text("確認刪除")
-                }
+                )
             },
             dismissButton = {
-                TextButton(onClick = { deletingHolding = null }) { Text("取消") }
+                AdaptiveTextButton(text = "取消", onClick = { deletingHolding = null })
             }
         )
     }
@@ -344,19 +350,18 @@ fun HoldingsScreen(
             title = { Text("刪除此筆${TransactionType.labelZh(tx.type)}紀錄？") },
             text = { Text("${tx.date} ・ ${tx.symbol} ${tx.name}\n刪除後將自動重新計算持股數量與平均成本。") },
             confirmButton = {
-                Button(
+                AdaptiveButton(
+                    text = "確認刪除",
                     onClick = {
                         onDeleteTransaction(tx.id)
                         deletingTx = null
                     },
                     colors = ButtonDefaults.buttonColors(containerColor = TaiwanGainRed),
                     modifier = Modifier.testTag("confirm_delete_tx_button")
-                ) {
-                    Text("確認刪除")
-                }
+                )
             },
             dismissButton = {
-                TextButton(onClick = { deletingTx = null }) { Text("取消") }
+                AdaptiveTextButton(text = "取消", onClick = { deletingTx = null })
             }
         )
     }
@@ -380,27 +385,29 @@ private fun HoldingDetailCard(
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Surface(color = ChampagneGoldDark, shape = RoundedCornerShape(8.dp)) {
-                    Text(
-                        text = holding.symbol,
-                        style = MonoNumberSmall.copy(fontWeight = FontWeight.Bold),
-                        color = ChampagneGold,
-                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
-                    )
-                }
+                SingleLineBadge(
+                    text = holding.symbol,
+                    containerColor = ChampagneGoldDark,
+                    contentColor = ChampagneGold,
+                    textStyle = MonoNumberSmall.copy(fontWeight = FontWeight.Bold),
+                    horizontalPadding = 8.dp,
+                    verticalPadding = 4.dp
+                )
                 Spacer(modifier = Modifier.width(10.dp))
                 Column(modifier = Modifier.weight(1f)) {
-                    Text(
+                    AutoSizeText(
                         text = holding.name,
                         style = MaterialTheme.typography.titleMedium,
                         color = MaterialTheme.colorScheme.onSurface,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
+                        minFontSize = 13.sp,
+                        maxLines = 1
                     )
-                    Text(
+                    AutoSizeText(
                         text = "${holding.category} ・ ${holding.transactionCount} 筆紀錄",
                         style = MaterialTheme.typography.bodySmall,
-                        color = TextSecondary
+                        color = TextSecondary,
+                        minFontSize = 10.sp,
+                        maxLines = 1
                     )
                 }
                 IconButton(
@@ -442,30 +449,54 @@ private fun HoldingDetailCard(
 
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween
+                horizontalArrangement = Arrangement.spacedBy(6.dp)
             ) {
-                MetricCol("持有股數", TwFormat.shares(holding.shares))
-                MetricCol("平均成本", TwFormat.price(holding.averageCost))
-                MetricCol("手動現價", TwFormat.price(holding.manualPrice))
-                MetricCol("市值", TwFormat.twd(holding.marketValue), alignEnd = true)
+                MetricCol(
+                    label = "持有股數",
+                    value = TwFormat.shares(holding.shares),
+                    modifier = Modifier.weight(1.0f)
+                )
+                MetricCol(
+                    label = "平均成本",
+                    value = TwFormat.price(holding.averageCost),
+                    modifier = Modifier.weight(0.95f)
+                )
+                MetricCol(
+                    label = "手動現價",
+                    value = TwFormat.price(holding.manualPrice),
+                    modifier = Modifier.weight(0.95f)
+                )
+                MetricCol(
+                    label = "市值",
+                    value = TwFormat.twd(holding.marketValue),
+                    alignEnd = true,
+                    modifier = Modifier.weight(1.2f)
+                )
             }
 
             Spacer(modifier = Modifier.height(8.dp))
 
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Text(
+                AutoSizeText(
                     text = "累計股利 ${TwFormat.twd(holding.totalDividends)}",
                     style = MonoNumberSmall,
-                    color = ChampagneGold
+                    color = ChampagneGold,
+                    minFontSize = 10.sp,
+                    maxLines = 1,
+                    modifier = Modifier.weight(0.9f)
                 )
-                Text(
+                AutoSizeText(
                     text = "損益 ${TwFormat.twd(holding.unrealizedPnl, showSign = true)} (${TwFormat.percent(holding.returnRate, showSign = true)})",
                     style = MonoNumberSmall,
-                    color = TwFormat.pnlColor(holding.unrealizedPnl)
+                    color = TwFormat.pnlColor(holding.unrealizedPnl),
+                    minFontSize = 10.sp,
+                    maxLines = 1,
+                    textAlign = TextAlign.End,
+                    modifier = Modifier.weight(1.2f)
                 )
             }
         }
@@ -473,11 +504,33 @@ private fun HoldingDetailCard(
 }
 
 @Composable
-private fun MetricCol(label: String, value: String, alignEnd: Boolean = false) {
-    Column(horizontalAlignment = if (alignEnd) Alignment.End else Alignment.Start) {
-        Text(text = label, style = MaterialTheme.typography.labelSmall, color = TextMuted)
+private fun MetricCol(
+    label: String,
+    value: String,
+    modifier: Modifier = Modifier,
+    alignEnd: Boolean = false
+) {
+    Column(
+        modifier = modifier,
+        horizontalAlignment = if (alignEnd) Alignment.End else Alignment.Start
+    ) {
+        AutoSizeText(
+            text = label,
+            style = MaterialTheme.typography.labelSmall,
+            color = TextMuted,
+            minFontSize = 9.sp,
+            maxLines = 1,
+            textAlign = if (alignEnd) TextAlign.End else TextAlign.Start
+        )
         Spacer(modifier = Modifier.height(2.dp))
-        Text(text = value, style = MonoNumberSmall, color = MaterialTheme.colorScheme.onSurface)
+        AutoSizeText(
+            text = value,
+            style = MonoNumberSmall,
+            color = MaterialTheme.colorScheme.onSurface,
+            minFontSize = 10.sp,
+            maxLines = 1,
+            textAlign = if (alignEnd) TextAlign.End else TextAlign.Start
+        )
     }
 }
 
@@ -507,28 +560,31 @@ private fun TransactionCard(
         ) {
             Column(modifier = Modifier.weight(1f)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Surface(color = badgeBg, shape = RoundedCornerShape(6.dp)) {
-                        Text(
-                            text = TransactionType.labelZh(tx.type),
-                            style = MaterialTheme.typography.labelSmall,
-                            color = badgeColor,
-                            modifier = Modifier.padding(horizontal = 7.dp, vertical = 2.dp)
-                        )
-                    }
+                    SingleLineBadge(
+                        text = TransactionType.labelZh(tx.type),
+                        containerColor = badgeBg,
+                        contentColor = badgeColor,
+                        shape = RoundedCornerShape(6.dp),
+                        horizontalPadding = 7.dp,
+                        verticalPadding = 3.dp
+                    )
                     Spacer(modifier = Modifier.width(8.dp))
-                    Text(
+                    AutoSizeText(
                         text = "${tx.symbol} ${tx.name}",
                         style = MaterialTheme.typography.titleSmall,
                         color = MaterialTheme.colorScheme.onSurface,
+                        minFontSize = 12.sp,
                         maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
+                        modifier = Modifier.weight(1f)
                     )
                 }
                 Spacer(modifier = Modifier.height(4.dp))
-                Text(
+                AutoSizeText(
                     text = "${tx.date} ・ ${TwFormat.shares(tx.shares)} × ${TwFormat.price(tx.price)}（手續費 ${TwFormat.twd(tx.fee)}）",
                     style = MonoNumberSmall,
-                    color = TextSecondary
+                    color = TextSecondary,
+                    minFontSize = 10.sp,
+                    maxLines = 2
                 )
                 if (tx.note.isNotBlank()) {
                     Spacer(modifier = Modifier.height(2.dp))
@@ -542,11 +598,16 @@ private fun TransactionCard(
                 }
             }
 
+            Spacer(modifier = Modifier.width(6.dp))
+
             Column(horizontalAlignment = Alignment.End) {
-                Text(
+                AutoSizeText(
                     text = TwFormat.twd(totalAmount),
                     style = MonoNumberSmall.copy(fontWeight = FontWeight.Bold),
-                    color = badgeColor
+                    color = badgeColor,
+                    minFontSize = 11.sp,
+                    maxLines = 1,
+                    textAlign = TextAlign.End
                 )
                 Row {
                     IconButton(
@@ -605,7 +666,7 @@ private fun HoldingEditorDialog(
                         horizontalArrangement = Arrangement.spacedBy(6.dp)
                     ) {
                         TaiwanEtfCatalog.popularEtfs.take(6).forEach { etf ->
-                            FilterChip(
+                            AdaptiveFilterChip(
                                 selected = symbol.equals(etf.symbol, ignoreCase = true),
                                 onClick = {
                                     symbol = etf.symbol
@@ -614,7 +675,7 @@ private fun HoldingEditorDialog(
                                     priceText = TwFormat.price(etf.defaultPrice)
                                     errorMsg = null
                                 },
-                                label = { Text(etf.symbol) }
+                                label = etf.symbol
                             )
                         }
                     }
@@ -654,10 +715,10 @@ private fun HoldingEditorDialog(
                     horizontalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
                     TaiwanEtfCatalog.categories.forEach { cat ->
-                        FilterChip(
+                        AdaptiveFilterChip(
                             selected = category == cat,
                             onClick = { category = cat },
-                            label = { Text(cat) }
+                            label = cat
                         )
                     }
                 }
@@ -687,7 +748,8 @@ private fun HoldingEditorDialog(
             }
         },
         confirmButton = {
-            Button(
+            AdaptiveButton(
+                text = "儲存",
                 onClick = {
                     val s = symbol.trim().uppercase()
                     val p = priceText.trim().toDoubleOrNull()
@@ -699,12 +761,10 @@ private fun HoldingEditorDialog(
                     }
                 },
                 modifier = Modifier.testTag("save_holding_button")
-            ) {
-                Text("儲存")
-            }
+            )
         },
         dismissButton = {
-            TextButton(onClick = onDismiss) { Text("取消") }
+            AdaptiveTextButton(text = "取消", onClick = onDismiss)
         }
     )
 }
@@ -767,9 +827,11 @@ private fun TransactionEditorDialog(
                                 errorMsg = null
                             },
                             shape = SegmentedButtonDefaults.itemShape(index = idx, count = types.size),
-                            modifier = Modifier.testTag("tx_type_$t")
+                            modifier = Modifier
+                                .heightIn(min = AdaptiveButtonMinHeight)
+                                .testTag("tx_type_$t")
                         ) {
-                            Text(TransactionType.labelZh(t))
+                            SegmentedButtonLabel(TransactionType.labelZh(t))
                         }
                     }
                 }
@@ -780,7 +842,7 @@ private fun TransactionEditorDialog(
                         horizontalArrangement = Arrangement.spacedBy(6.dp)
                     ) {
                         knownHoldings.forEach { h ->
-                            FilterChip(
+                            AdaptiveFilterChip(
                                 selected = symbol.equals(h.symbol, ignoreCase = true),
                                 onClick = {
                                     symbol = h.symbol
@@ -788,7 +850,7 @@ private fun TransactionEditorDialog(
                                     if (!isDividend) priceText = TwFormat.price(h.manualPrice)
                                     else sharesText = if (h.shares > 0) h.shares.toLong().toString() else "1"
                                 },
-                                label = { Text(h.symbol) }
+                                label = h.symbol
                             )
                         }
                     }
@@ -837,7 +899,13 @@ private fun TransactionEditorDialog(
                     OutlinedTextField(
                         value = sharesText,
                         onValueChange = { sharesText = it; errorMsg = null },
-                        label = { Text(if (isDividend) "領息股數*" else "股數*") },
+                        label = {
+                            AutoSizeText(
+                                text = if (isDividend) "領息股數*" else "股數*",
+                                minFontSize = 10.sp,
+                                maxLines = 1
+                            )
+                        },
                         singleLine = true,
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                         modifier = Modifier
@@ -847,7 +915,13 @@ private fun TransactionEditorDialog(
                     OutlinedTextField(
                         value = priceText,
                         onValueChange = { priceText = it; errorMsg = null },
-                        label = { Text(if (isDividend) "每股股利*" else "成交價*") },
+                        label = {
+                            AutoSizeText(
+                                text = if (isDividend) "每股股利*" else "成交價*",
+                                minFontSize = 10.sp,
+                                maxLines = 1
+                            )
+                        },
                         singleLine = true,
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                         modifier = Modifier
@@ -883,7 +957,8 @@ private fun TransactionEditorDialog(
             }
         },
         confirmButton = {
-            Button(
+            AdaptiveButton(
+                text = "儲存",
                 onClick = {
                     val s = symbol.trim().uppercase()
                     val d = date.trim().replace("/", "-")
@@ -915,12 +990,10 @@ private fun TransactionEditorDialog(
                     }
                 },
                 modifier = Modifier.testTag("save_tx_button")
-            ) {
-                Text("儲存")
-            }
+            )
         },
         dismissButton = {
-            TextButton(onClick = onDismiss) { Text("取消") }
+            AdaptiveTextButton(text = "取消", onClick = onDismiss)
         }
     )
 }

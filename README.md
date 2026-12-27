@@ -198,7 +198,8 @@ export KEY_PASSWORD="your-key-password"
             └── ui/
                 ├── InvestmentViewModel.kt       # UI 狀態管理與業務操作協調
                 ├── components/
-                │   └── FinancialComponents.kt   # 共用金融數據卡片與圖表元件
+                │   ├── AdaptiveTextComponents.kt # 共用自適應文字、單行等高按鈕與標籤元件
+                │   └── FinancialComponents.kt    # 共用金融數據卡片與圖表元件
                 ├── screens/
                 │   ├── DashboardScreen.kt       # 總覽儀表板
                 │   ├── HoldingsScreen.kt        # 持股、交易與股利管理

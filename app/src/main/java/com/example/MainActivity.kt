@@ -38,7 +38,6 @@ import androidx.compose.material3.NavigationRailItemDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -48,6 +47,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavGraph.Companion.findStartDestination
@@ -57,6 +57,7 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import com.example.notification.DcaNotificationScheduler
 import com.example.ui.InvestmentViewModel
+import com.example.ui.components.AutoSizeText
 import com.example.ui.screens.AiSettingsScreen
 import com.example.ui.screens.DashboardScreen
 import com.example.ui.screens.DcaPlanScreen
@@ -185,11 +186,13 @@ private fun ResonTengApp(
                                     )
                                 },
                                 label = {
-                                    Text(
+                                    AutoSizeText(
                                         text = dest.label,
+                                        style = MaterialTheme.typography.labelSmall,
+                                        minFontSize = 9.sp,
                                         maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis,
-                                        style = MaterialTheme.typography.labelSmall
+                                        softWrap = false,
+                                        overflow = TextOverflow.Ellipsis
                                     )
                                 },
                                 colors = NavigationBarItemDefaults.colors(
@@ -226,7 +229,16 @@ private fun ResonTengApp(
                                         contentDescription = dest.label
                                     )
                                 },
-                                label = { Text(dest.label, maxLines = 1) },
+                                label = {
+                                    AutoSizeText(
+                                        text = dest.label,
+                                        style = MaterialTheme.typography.labelSmall,
+                                        minFontSize = 9.sp,
+                                        maxLines = 1,
+                                        softWrap = false,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
+                                },
                                 colors = NavigationRailItemDefaults.colors(
                                     selectedIconColor = ChampagneGold,
                                     selectedTextColor = ChampagneGold,

@@ -16,9 +16,11 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -36,22 +38,17 @@ import androidx.compose.material.icons.filled.FileOpen
 import androidx.compose.material.icons.filled.Preview
 import androidx.compose.material.icons.filled.TableChart
 import androidx.compose.material.icons.filled.Warning
-import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.SegmentedButton
 import androidx.compose.material3.SegmentedButtonDefaults
 import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -62,7 +59,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.example.data.importer.CsvColumnMapping
 import com.example.data.importer.CsvImportEngine
 import com.example.data.importer.CsvParsedRow
@@ -71,8 +70,17 @@ import com.example.data.importer.DuplicatePolicy
 import com.example.data.local.TransactionType
 import com.example.ui.GoogleSheetsUiState
 import com.example.ui.ImportUiState
+import com.example.ui.components.AdaptiveButton
+import com.example.ui.components.AdaptiveButtonMinHeight
+import com.example.ui.components.AdaptiveFilterChip
+import com.example.ui.components.AdaptiveOutlinedButton
+import com.example.ui.components.AdaptiveTextButton
+import com.example.ui.components.AutoSizeText
+import com.example.ui.components.EqualHeightButtonRow
 import com.example.ui.components.ResonCard
 import com.example.ui.components.SectionHeader
+import com.example.ui.components.SegmentedButtonLabel
+import com.example.ui.components.SingleLineBadge
 import com.example.ui.components.TwFormat
 import com.example.ui.theme.AzureAccent
 import com.example.ui.theme.BorderHairline
@@ -181,57 +189,45 @@ fun ImportScreen(
                                 .testTag("sheet_url_input")
                         )
 
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(10.dp)
-                        ) {
-                            Button(
+                        EqualHeightButtonRow(horizontalSpacing = 10.dp) {
+                            AdaptiveButton(
+                                text = "下載並預覽",
                                 onClick = onFetchGoogleSheet,
                                 enabled = !importState.isLoading,
+                                leadingIcon = Icons.Default.CloudDownload,
+                                isLoading = importState.isLoading,
                                 colors = ButtonDefaults.buttonColors(
                                     containerColor = ChampagneGold,
                                     contentColor = ObsidianBg
                                 ),
                                 modifier = Modifier
                                     .weight(1f)
+                                    .fillMaxHeight()
                                     .testTag("fetch_sheet_button")
-                            ) {
-                                if (importState.isLoading) {
-                                    CircularProgressIndicator(
-                                        modifier = Modifier.size(16.dp),
-                                        strokeWidth = 2.dp,
-                                        color = ObsidianBg
-                                    )
-                                } else {
-                                    Icon(Icons.Default.CloudDownload, contentDescription = null, modifier = Modifier.size(18.dp))
-                                }
-                                Spacer(modifier = Modifier.width(6.dp))
-                                Text("下載並預覽")
-                            }
+                            )
 
-                            OutlinedButton(
+                            AdaptiveOutlinedButton(
+                                text = "選擇 CSV 檔",
                                 onClick = {
                                     filePickerLauncher.launch(arrayOf("text/*", "text/csv", "text/comma-separated-values", "*/*"))
                                 },
                                 enabled = !importState.isLoading,
+                                leadingIcon = Icons.Default.FileOpen,
                                 modifier = Modifier
                                     .weight(1f)
+                                    .fillMaxHeight()
                                     .testTag("pick_csv_file_button")
-                            ) {
-                                Icon(Icons.Default.FileOpen, contentDescription = null, modifier = Modifier.size(18.dp))
-                                Spacer(modifier = Modifier.width(6.dp))
-                                Text("選擇 CSV 檔")
-                            }
+                            )
                         }
 
-                        TextButton(
+                        AdaptiveTextButton(
+                            text = "用內建範本 CSV 立即試跑匯入預覽",
                             onClick = onPreviewSampleCsv,
+                            textColor = AzureAccent,
+                            leadingIcon = Icons.Default.Preview,
+                            minFontSize = 10.sp,
                             modifier = Modifier.testTag("preview_template_csv_button")
-                        ) {
-                            Icon(Icons.Default.Preview, contentDescription = null, modifier = Modifier.size(16.dp), tint = AzureAccent)
-                            Spacer(modifier = Modifier.width(6.dp))
-                            Text("用內建範本 CSV 立即試跑匯入預覽", color = AzureAccent)
-                        }
+                        )
 
                         if (!importState.errorMessage.isNullOrBlank()) {
                             Surface(
@@ -248,7 +244,8 @@ fun ImportScreen(
                                     Text(
                                         text = importState.errorMessage,
                                         style = MaterialTheme.typography.bodySmall,
-                                        color = TaiwanGainRed
+                                        color = TaiwanGainRed,
+                                        modifier = Modifier.weight(1f)
                                     )
                                 }
                             }
@@ -274,7 +271,8 @@ fun ImportScreen(
                                     Text(
                                         text = "上次匯入成功：新增 ${sum.importedCount} 筆、覆寫 ${sum.overwrittenCount} 筆、略過重複 ${sum.skippedDuplicateCount} 筆、錯誤略過 ${sum.skippedErrorCount} 筆$priceSummaryText。",
                                         style = MaterialTheme.typography.bodySmall,
-                                        color = TaiwanLossGreen
+                                        color = TaiwanLossGreen,
+                                        modifier = Modifier.weight(1f)
                                     )
                                 }
                             }
@@ -321,26 +319,31 @@ fun ImportScreen(
                             horizontalArrangement = Arrangement.SpaceBetween,
                             verticalAlignment = Alignment.CenterVertically
                         ) {
-                            Row(verticalAlignment = Alignment.CenterVertically) {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                modifier = Modifier.weight(1f)
+                            ) {
                                 Icon(Icons.Default.TableChart, contentDescription = null, tint = ChampagneGold, modifier = Modifier.size(20.dp))
                                 Spacer(modifier = Modifier.width(8.dp))
-                                Text(
+                                AutoSizeText(
                                     text = "Google Sheet 範本格式說明",
                                     style = MaterialTheme.typography.titleMedium,
-                                    color = MaterialTheme.colorScheme.onSurface
+                                    color = MaterialTheme.colorScheme.onSurface,
+                                    minFontSize = 13.sp,
+                                    maxLines = 1
                                 )
                             }
-                            TextButton(
+                            Spacer(modifier = Modifier.width(8.dp))
+                            AdaptiveTextButton(
+                                text = "複製標題",
                                 onClick = {
                                     copyToClipboard(context, "R.T.投資追蹤 欄位標題", "日期,代號,名稱,股數,價格,手續費,類型,備註")
                                     onCopyFeedback("已複製範本欄位標題列")
                                 },
+                                textColor = ChampagneGold,
+                                leadingIcon = Icons.Default.ContentCopy,
                                 modifier = Modifier.testTag("copy_headers_button")
-                            ) {
-                                Icon(Icons.Default.ContentCopy, contentDescription = null, modifier = Modifier.size(16.dp))
-                                Spacer(modifier = Modifier.width(4.dp))
-                                Text("複製標題", color = ChampagneGold)
-                            }
+                            )
                         }
 
                         Text(
@@ -354,17 +357,14 @@ fun ImportScreen(
                                 modifier = Modifier.fillMaxWidth(),
                                 verticalAlignment = Alignment.Top
                             ) {
-                                Surface(
-                                    color = BorderHairline.copy(alpha = 0.7f),
-                                    shape = RoundedCornerShape(6.dp)
-                                ) {
-                                    Text(
-                                        text = colName,
-                                        style = MaterialTheme.typography.labelSmall,
-                                        color = ChampagneGold,
-                                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
-                                    )
-                                }
+                                SingleLineBadge(
+                                    text = colName,
+                                    containerColor = BorderHairline.copy(alpha = 0.7f),
+                                    contentColor = ChampagneGold,
+                                    shape = RoundedCornerShape(6.dp),
+                                    horizontalPadding = 8.dp,
+                                    verticalPadding = 3.dp
+                                )
                                 Spacer(modifier = Modifier.width(10.dp))
                                 Text(
                                     text = desc,
@@ -382,22 +382,25 @@ fun ImportScreen(
                             horizontalArrangement = Arrangement.SpaceBetween,
                             verticalAlignment = Alignment.CenterVertically
                         ) {
-                            Text(
+                            AutoSizeText(
                                 text = "範例 CSV 內容",
                                 style = MaterialTheme.typography.titleSmall,
-                                color = MaterialTheme.colorScheme.onSurface
+                                color = MaterialTheme.colorScheme.onSurface,
+                                minFontSize = 12.sp,
+                                maxLines = 1,
+                                modifier = Modifier.weight(1f)
                             )
-                            TextButton(
+                            Spacer(modifier = Modifier.width(8.dp))
+                            AdaptiveTextButton(
+                                text = "複製範例 CSV",
                                 onClick = {
                                     copyToClipboard(context, "R.T.投資追蹤 範例 CSV", CsvImportEngine.TEMPLATE_CSV_CONTENT)
                                     onCopyFeedback("已複製範例 CSV 內容，可直接貼入 Google 試算表")
                                 },
+                                textColor = ChampagneGold,
+                                leadingIcon = Icons.Default.ContentCopy,
                                 modifier = Modifier.testTag("copy_sample_csv_button")
-                            ) {
-                                Icon(Icons.Default.ContentCopy, contentDescription = null, modifier = Modifier.size(16.dp))
-                                Spacer(modifier = Modifier.width(4.dp))
-                                Text("複製範例 CSV", color = ChampagneGold)
-                            }
+                            )
                         }
 
                         Surface(
@@ -450,10 +453,12 @@ private fun ColumnMappingAndOptionsCard(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Column(modifier = Modifier.weight(1f)) {
-                    Text(
+                    AutoSizeText(
                         text = "步驟 2：欄位對應與重複處理",
                         style = MaterialTheme.typography.titleMedium,
-                        color = MaterialTheme.colorScheme.onSurface
+                        color = MaterialTheme.colorScheme.onSurface,
+                        minFontSize = 13.sp,
+                        maxLines = 1
                     )
                     Text(
                         text = "來源：${preview.sourceLabel}",
@@ -461,9 +466,12 @@ private fun ColumnMappingAndOptionsCard(
                         color = TextSecondary
                     )
                 }
-                TextButton(onClick = onClearPreview) {
-                    Text("取消預覽", color = TextSecondary)
-                }
+                Spacer(modifier = Modifier.width(8.dp))
+                AdaptiveTextButton(
+                    text = "取消預覽",
+                    onClick = onClearPreview,
+                    textColor = TextSecondary
+                )
             }
 
             // Interactive column mapping chips
@@ -529,35 +537,53 @@ private fun ColumnMappingAndOptionsCard(
                         selected = duplicatePolicy == policy,
                         onClick = { onChangeDuplicatePolicy(policy) },
                         shape = SegmentedButtonDefaults.itemShape(index = idx, count = DuplicatePolicy.entries.size),
-                        modifier = Modifier.testTag("dup_policy_${policy.name}")
+                        modifier = Modifier
+                            .heightIn(min = AdaptiveButtonMinHeight)
+                            .testTag("dup_policy_${policy.name}")
                     ) {
-                        Text(policy.labelZh)
+                        SegmentedButtonLabel(policy.labelZh)
                     }
                 }
             }
 
             // Validation Summary Chips
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                SummaryPill("有效 ${preview.validCount}", TaiwanLossGreen, TaiwanLossGreenContainer, Modifier.weight(1f))
-                SummaryPill("重複 ${preview.duplicateCount}", WarningAmber, WarningAmberContainer, Modifier.weight(1f))
-                SummaryPill("錯誤 ${preview.errorCount}", TaiwanGainRed, TaiwanGainRedContainer, Modifier.weight(1f))
+            EqualHeightButtonRow(horizontalSpacing = 8.dp) {
+                SummaryPill(
+                    text = "有效 ${preview.validCount}",
+                    fg = TaiwanLossGreen,
+                    bg = TaiwanLossGreenContainer,
+                    modifier = Modifier
+                        .weight(1f)
+                        .fillMaxHeight()
+                )
+                SummaryPill(
+                    text = "重複 ${preview.duplicateCount}",
+                    fg = WarningAmber,
+                    bg = WarningAmberContainer,
+                    modifier = Modifier
+                        .weight(1f)
+                        .fillMaxHeight()
+                )
+                SummaryPill(
+                    text = "錯誤 ${preview.errorCount}",
+                    fg = TaiwanGainRed,
+                    bg = TaiwanGainRedContainer,
+                    modifier = Modifier
+                        .weight(1f)
+                        .fillMaxHeight()
+                )
             }
 
-            Button(
+            AdaptiveButton(
+                text = "確認匯入 ${preview.validCount} 筆有效紀錄",
                 onClick = onConfirmImport,
                 enabled = preview.validCount > 0,
+                leadingIcon = Icons.Default.CheckCircle,
                 colors = ButtonDefaults.buttonColors(containerColor = ChampagneGold, contentColor = ObsidianBg),
                 modifier = Modifier
                     .fillMaxWidth()
                     .testTag("confirm_csv_import_button")
-            ) {
-                Icon(Icons.Default.CheckCircle, contentDescription = null, modifier = Modifier.size(18.dp))
-                Spacer(modifier = Modifier.width(6.dp))
-                Text("確認匯入 ${preview.validCount} 筆有效紀錄")
-            }
+            )
         }
     }
 }
@@ -576,10 +602,10 @@ private fun MappingSelectorChip(
     val colTitle = if (selectedCol in headers.indices) headers[selectedCol] else unmappedLabel
 
     Box {
-        FilterChip(
+        AdaptiveFilterChip(
             selected = selectedCol in headers.indices,
             onClick = { expanded = true },
-            label = { Text("$fieldLabel → $colTitle") },
+            label = "$fieldLabel → $colTitle",
             modifier = modifier
         )
         DropdownMenu(
@@ -621,10 +647,18 @@ private fun SummaryPill(
         shape = RoundedCornerShape(8.dp)
     ) {
         Box(
-            modifier = Modifier.padding(vertical = 7.dp),
+            modifier = Modifier.padding(horizontal = 8.dp, vertical = 8.dp),
             contentAlignment = Alignment.Center
         ) {
-            Text(text = text, style = MaterialTheme.typography.labelMedium, color = fg, fontWeight = FontWeight.SemiBold)
+            AutoSizeText(
+                text = text,
+                style = MaterialTheme.typography.labelMedium,
+                color = fg,
+                fontWeight = FontWeight.SemiBold,
+                minFontSize = 10.sp,
+                maxLines = 1,
+                textAlign = TextAlign.Center
+            )
         }
     }
 }
@@ -654,38 +688,36 @@ private fun CsvPreviewRowCard(row: CsvParsedRow) {
                 )
                 when {
                     !row.isValid -> {
-                        Surface(color = TaiwanGainRedContainer, shape = RoundedCornerShape(6.dp)) {
-                            Row(
-                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp),
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                Icon(Icons.Default.ErrorOutline, contentDescription = null, tint = TaiwanGainRed, modifier = Modifier.size(14.dp))
-                                Spacer(modifier = Modifier.width(4.dp))
-                                Text("格式錯誤", style = MaterialTheme.typography.labelSmall, color = TaiwanGainRed)
-                            }
-                        }
+                        SingleLineBadge(
+                            text = "格式錯誤",
+                            containerColor = TaiwanGainRedContainer,
+                            contentColor = TaiwanGainRed,
+                            leadingIcon = Icons.Default.ErrorOutline,
+                            shape = RoundedCornerShape(6.dp),
+                            horizontalPadding = 8.dp,
+                            verticalPadding = 3.dp
+                        )
                     }
                     row.isDuplicate -> {
-                        Surface(color = WarningAmberContainer, shape = RoundedCornerShape(6.dp)) {
-                            Row(
-                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp),
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                Icon(Icons.Default.Warning, contentDescription = null, tint = WarningAmber, modifier = Modifier.size(14.dp))
-                                Spacer(modifier = Modifier.width(4.dp))
-                                Text("重複資料", style = MaterialTheme.typography.labelSmall, color = WarningAmber)
-                            }
-                        }
+                        SingleLineBadge(
+                            text = "重複資料",
+                            containerColor = WarningAmberContainer,
+                            contentColor = WarningAmber,
+                            leadingIcon = Icons.Default.Warning,
+                            shape = RoundedCornerShape(6.dp),
+                            horizontalPadding = 8.dp,
+                            verticalPadding = 3.dp
+                        )
                     }
                     else -> {
-                        Surface(color = TaiwanLossGreenContainer, shape = RoundedCornerShape(6.dp)) {
-                            Text(
-                                text = "可匯入",
-                                style = MaterialTheme.typography.labelSmall,
-                                color = TaiwanLossGreen,
-                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp)
-                            )
-                        }
+                        SingleLineBadge(
+                            text = "可匯入",
+                            containerColor = TaiwanLossGreenContainer,
+                            contentColor = TaiwanLossGreen,
+                            shape = RoundedCornerShape(6.dp),
+                            horizontalPadding = 8.dp,
+                            verticalPadding = 3.dp
+                        )
                     }
                 }
             }
